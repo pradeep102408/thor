@@ -145,10 +145,25 @@ export class Game {
     this.ui.howtoBtn?.addEventListener("click", () => this.openHowTo());
     this.ui.howtoStartBtn?.addEventListener("click", () => this.start());
     this.ui.howtoBackBtn?.addEventListener("click", () => this.closeHowTo());
+    this.ui.pauseBtn?.addEventListener("click", () => {
+      if (this.state === "playing") this.pause();
+      else if (this.state === "paused") this.resume();
+    });
+    this.ui.restartBtn?.addEventListener("click", () => this.replayLevel());
+    this.ui.homeBtn?.addEventListener("click", () => this.goHome());
     this.ui.resumeBtn?.addEventListener("click", () => this.resume());
+    this.ui.pauseRestartBtn?.addEventListener("click", () => this.replayLevel());
+    this.ui.pauseHomeBtn?.addEventListener("click", () => this.goHome());
     this.ui.nextLevelBtn?.addEventListener("click", () => this.nextLevel());
     this.ui.replayBtn?.addEventListener("click", () => this.replayLevel());
     this.ui.soundBtn?.addEventListener("click", () => this.toggleSound());
+  }
+
+  goHome() {
+    this.state = "title";
+    this.setupLevel(1);
+    this.score = 0;
+    this.syncUI();
   }
 
   toggleSound() {
@@ -340,6 +355,9 @@ export class Game {
     if (this.ui.progressFillEl) {
       this.ui.progressFillEl.style.width = `${Math.round(this.progress)}%`;
     }
+    if (this.ui.progressPctEl) {
+      this.ui.progressPctEl.textContent = `${Math.round(this.progress)}%`;
+    }
     if (this.ui.stateEl) {
       this.ui.stateEl.textContent = this.state.toUpperCase();
     }
@@ -428,6 +446,9 @@ export class Game {
     }
     if (this.ui.progressFillEl) {
       this.ui.progressFillEl.style.width = `${Math.round(this.progress)}%`;
+    }
+    if (this.ui.progressPctEl) {
+      this.ui.progressPctEl.textContent = `${Math.round(this.progress)}%`;
     }
   }
 

@@ -28,7 +28,10 @@
         </div>
 
         <div class="hud-objective">
-          <span class="hud-label">OBJECTIVE</span>
+          <div class="hud-obj-row">
+            <span class="hud-label">OBJECTIVE</span>
+            <span id="hud-progress-pct" class="hud-pct">0%</span>
+          </div>
           <span id="hud-objective" class="hud-obj-text">Keep F1–F3 between 700°C–1050°C</span>
           <div class="hud-progress-track">
             <div id="hud-progress-fill" class="hud-progress-fill"></div>
@@ -40,7 +43,10 @@
             <span class="hud-label">STATUS</span>
             <span id="hud-state" class="hud-value">STOKING</span>
           </div>
-          <button id="sound-btn" type="button" class="sound-btn" aria-label="Toggle Sound">SFX: ON</button>
+          <button id="pause-btn" type="button" class="hud-btn" aria-label="Pause Game">Pause</button>
+          <button id="restart-btn" type="button" class="hud-btn" aria-label="Restart Level">Restart</button>
+          <button id="home-btn" type="button" class="hud-btn" aria-label="Go to Home">Home</button>
+          <button id="sound-btn" type="button" class="hud-btn sound-btn" aria-label="Toggle Sound">SFX: ON</button>
         </div>
       </div>
 
@@ -79,7 +85,11 @@
       <div id="pause-overlay" class="overlay hidden">
         <div class="overlay-card compact">
           <h2>PAUSED</h2>
-          <button id="resume-btn" type="button">RESUME</button>
+          <div class="button-group">
+            <button id="resume-btn" type="button" class="btn-primary">Resume</button>
+            <button id="pause-restart-btn" type="button" class="btn-secondary">Restart</button>
+            <button id="pause-home-btn" type="button" class="btn-secondary">Home</button>
+          </div>
         </div>
       </div>
 

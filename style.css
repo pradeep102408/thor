@@ -108,16 +108,35 @@ body {
   transition: width 0.12s linear;
 }
 
-.sound-btn {
-  min-width: auto;
-  padding: 6px 12px;
+.hud-obj-row {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.hud-pct {
   font-size: 11px;
-  letter-spacing: 0.1em;
+  font-weight: 700;
+  color: #8de68d;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-btn {
+  min-width: auto;
+  padding: 6px 10px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
   pointer-events: auto;
   background: rgba(16, 11, 9, 0.78);
   border: 1px solid rgba(255, 148, 66, 0.45);
   color: #ffe3b8;
   box-shadow: none;
+}
+
+.hud-btn:hover {
+  border-color: #ffba6b;
+  background: rgba(42, 26, 18, 0.9);
 }
 
 .sound-btn.muted {
