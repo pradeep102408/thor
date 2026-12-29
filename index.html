@@ -12,13 +12,32 @@
       <canvas id="game-canvas" width="1280" height="720"></canvas>
 
       <div id="hud" class="hud hidden">
-        <div class="hud-item">
-          <span class="hud-label">SCORE</span>
-          <span id="hud-score" class="hud-value">0</span>
+        <div class="hud-group">
+          <div class="hud-item">
+            <span class="hud-label">LEVEL</span>
+            <span id="hud-level" class="hud-value">1</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">SCORE</span>
+            <span id="hud-score" class="hud-value">0</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">AVG TEMP</span>
+            <span id="hud-temp" class="hud-value">660°C</span>
+          </div>
         </div>
+
+        <div class="hud-objective">
+          <span class="hud-label">OBJECTIVE</span>
+          <span id="hud-objective" class="hud-obj-text">Keep F1–F3 between 700°C–1050°C</span>
+          <div class="hud-progress-track">
+            <div id="hud-progress-fill" class="hud-progress-fill"></div>
+          </div>
+        </div>
+
         <div class="hud-item">
-          <span class="hud-label">STATE</span>
-          <span id="hud-state" class="hud-value">ACTIVE</span>
+          <span class="hud-label">STATUS</span>
+          <span id="hud-state" class="hud-value">STOKING</span>
         </div>
       </div>
 

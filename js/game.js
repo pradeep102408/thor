@@ -16,6 +16,8 @@ export class Game {
     this.height = LOGICAL_HEIGHT;
     this.state = "title"; // "title" | "playing" | "paused"
     this.score = 0;
+    this.level = 1;
+    this.progress = 0; // 0..100 toward next level
 
     this.keys = new Set();
     this.pointer = { x: this.width * 0.5, y: this.height * 0.5, down: false };
@@ -171,6 +173,8 @@ export class Game {
   start() {
     this.state = "playing";
     this.score = 0;
+    this.level = 1;
+    this.progress = 0;
     this.syncUI();
   }
 
@@ -193,8 +197,18 @@ export class Game {
     this.ui.pauseOverlay?.classList.toggle("hidden", this.state !== "paused");
     this.ui.hud?.classList.toggle("hidden", this.state === "title" || this.state === "howto");
 
+    if (this.ui.levelEl) {
+      this.ui.levelEl.textContent = String(this.level);
+    }
     if (this.ui.scoreEl) {
       this.ui.scoreEl.textContent = String(Math.floor(this.score));
+    }
+    if (this.ui.tempEl && this.background?.furnaces?.length) {
+      const avg = this.background.furnaces.reduce((sum, f) => sum + f.temp, 0) / this.background.furnaces.length;
+      this.ui.tempEl.textContent = `${Math.round(avg)}°C`;
+    }
+    if (this.ui.progressFillEl) {
+      this.ui.progressFillEl.style.width = `${Math.round(this.progress)}%`;
     }
     if (this.ui.stateEl) {
       this.ui.stateEl.textContent = this.state.toUpperCase();
@@ -234,17 +248,33 @@ export class Game {
       entity.update?.(dt, this);
     }
 
-    // Objective bonus: earn score while all linked furnaces stay in the target zone
+    // Objective bonus: earn score and progress while all linked furnaces stay in the target zone
     if (this.background.areAllFurnacesOptimal()) {
       this.score += dt * 5;
-      if (this.ui.scoreEl) {
-        this.ui.scoreEl.textContent = String(Math.floor(this.score));
+      this.progress = Math.min(100, this.progress + dt * 10);
+      if (this.progress >= 100) {
+        this.level += 1;
+        this.progress = 0;
       }
       if (this.ui.stateEl) {
         this.ui.stateEl.textContent = "BALANCED";
       }
     } else if (this.ui.stateEl) {
       this.ui.stateEl.textContent = "STOKING";
+    }
+
+    if (this.ui.levelEl) {
+      this.ui.levelEl.textContent = String(this.level);
+    }
+    if (this.ui.scoreEl) {
+      this.ui.scoreEl.textContent = String(Math.floor(this.score));
+    }
+    if (this.ui.tempEl && this.background?.furnaces?.length) {
+      const avg = this.background.furnaces.reduce((sum, f) => sum + f.temp, 0) / this.background.furnaces.length;
+      this.ui.tempEl.textContent = `${Math.round(avg)}°C`;
+    }
+    if (this.ui.progressFillEl) {
+      this.ui.progressFillEl.style.width = `${Math.round(this.progress)}%`;
     }
   }
 

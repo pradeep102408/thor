@@ -4,8 +4,12 @@ const canvas = document.getElementById("game-canvas");
 
 const game = new Game(canvas, {
   hud: document.getElementById("hud"),
+  levelEl: document.getElementById("hud-level"),
   scoreEl: document.getElementById("hud-score"),
+  tempEl: document.getElementById("hud-temp"),
   stateEl: document.getElementById("hud-state"),
+  objectiveEl: document.getElementById("hud-objective"),
+  progressFillEl: document.getElementById("hud-progress-fill"),
   titleOverlay: document.getElementById("title-overlay"),
   howtoOverlay: document.getElementById("howto-overlay"),
   pauseOverlay: document.getElementById("pause-overlay"),
