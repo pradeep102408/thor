@@ -66,19 +66,23 @@ export class Game {
         { x: this.width * 0.5 - 76, y: this.height * 0.72, width: 152, height: 16 },
       ];
     } else {
+      // Level 2+: 4 connected furnace nodes, 4 bellows, 3 slag crust obstacles, 3 platforms
       this.tutorialStep = 2;
       this.bellows = [
-        new Bellows(1, this.width * 0.22 - 115, floorY + 26, 1),
-        new Bellows(2, this.width * 0.5 - 135, floorY + 26, 1),
-        new Bellows(3, this.width * 0.78 + 115, floorY + 26, -1),
+        new Bellows(1, this.width * 0.17 - 95, floorY + 26, 1),
+        new Bellows(2, this.width * 0.39 - 98, floorY + 26, 1),
+        new Bellows(3, this.width * 0.61 + 98, floorY + 26, -1),
+        new Bellows(4, this.width * 0.83 + 95, floorY + 26, -1),
       ];
       this.slagCrusts = [
-        new SlagCrust(this.width * 0.34, this.height * 0.88 + 4, 88),
-        new SlagCrust(this.width * 0.66, this.height * 0.88 + 4, 96),
+        new SlagCrust(this.width * 0.28, this.height * 0.88 + 4, 82),
+        new SlagCrust(this.width * 0.5, this.height * 0.88 + 4, 90),
+        new SlagCrust(this.width * 0.72, this.height * 0.88 + 4, 82),
       ];
       this.platforms = [
-        { x: this.width * 0.34 - 72, y: this.height * 0.72, width: 144, height: 16 },
-        { x: this.width * 0.66 - 72, y: this.height * 0.72, width: 144, height: 16 },
+        { x: this.width * 0.28 - 64, y: this.height * 0.72, width: 128, height: 16 },
+        { x: this.width * 0.5 - 68, y: this.height * 0.69, width: 136, height: 16 },
+        { x: this.width * 0.72 - 64, y: this.height * 0.72, width: 128, height: 16 },
       ];
     }
 
@@ -349,7 +353,7 @@ export class Game {
           this.ui.objectiveEl.textContent = "Tutorial 3/3: Keep F1 & F2 between 700°C–1050°C";
         }
       } else {
-        this.ui.objectiveEl.textContent = "Keep F1–F3 between 700°C–1050°C";
+        this.ui.objectiveEl.textContent = "Keep F1–F4 between 700°C–1050°C";
       }
     }
 

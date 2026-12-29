@@ -30,23 +30,28 @@ export class FoundryBackground {
 
   configureLevel(level = 1) {
     const w = this.width;
+    this.level = level;
     if (level === 1) {
       // Guided tutorial: two connected furnaces
+      this.coolRate = 20;
       this.furnaces = [
         { x: w * 0.3, width: 175, height: 240, heat: 0, temp: 580 },
         { x: w * 0.7, width: 175, height: 240, heat: 0, temp: 580 },
       ];
       this.links = [{ from: 0, to: 1, flow: 0 }];
     } else {
-      // Standard smelting hall: three connected furnaces
+      // Challenging Level 2+: four connected furnace nodes in a chain
+      this.coolRate = 24;
       this.furnaces = [
-        { x: w * 0.22, width: 150, height: 220, heat: 0, temp: 620 },
-        { x: w * 0.5, width: 190, height: 255, main: true, heat: 0, temp: 720 },
-        { x: w * 0.78, width: 150, height: 220, heat: 0, temp: 640 },
+        { x: w * 0.17, width: 132, height: 210, heat: 0, temp: 520 },
+        { x: w * 0.39, width: 142, height: 228, heat: 0, temp: 680 },
+        { x: w * 0.61, width: 142, height: 228, heat: 0, temp: 560 },
+        { x: w * 0.83, width: 132, height: 210, heat: 0, temp: 600 },
       ];
       this.links = [
         { from: 0, to: 1, flow: 0 },
         { from: 1, to: 2, flow: 0 },
+        { from: 2, to: 3, flow: 0 },
       ];
     }
   }
@@ -102,7 +107,7 @@ export class FoundryBackground {
       }
       // Slowly cool each furnace over time
       if (f.temp > this.minTemp) {
-        f.temp = Math.max(this.minTemp, f.temp - dt * 20);
+        f.temp = Math.max(this.minTemp, f.temp - dt * (this.coolRate || 20));
       }
     }
 
