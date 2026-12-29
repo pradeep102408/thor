@@ -156,6 +156,8 @@ export class Game {
     this.ui.pauseHomeBtn?.addEventListener("click", () => this.goHome());
     this.ui.nextLevelBtn?.addEventListener("click", () => this.nextLevel());
     this.ui.replayBtn?.addEventListener("click", () => this.replayLevel());
+    this.ui.retryBtn?.addEventListener("click", () => this.replayLevel());
+    this.ui.gameoverHomeBtn?.addEventListener("click", () => this.goHome());
     this.ui.soundBtn?.addEventListener("click", () => this.toggleSound());
   }
 
@@ -188,6 +190,8 @@ export class Game {
       this.pumpNearestBellows();
     } else if (e.code === "Escape" && this.state === "howto") {
       this.closeHowTo();
+    } else if (e.code === "KeyR" && (this.state === "playing" || this.state === "paused" || this.state === "gameover")) {
+      this.replayLevel();
     } else if (e.code === "KeyP" || e.code === "Escape") {
       if (this.state === "playing") {
         this.pause();
@@ -304,6 +308,14 @@ export class Game {
     this.syncUI();
   }
 
+  loseLevel(reason) {
+    this.state = "gameover";
+    if (this.ui.gameoverTextEl) {
+      this.ui.gameoverTextEl.textContent = reason || `A furnace cooled down to 200°C! Score: ${Math.floor(this.score)}`;
+    }
+    this.syncUI();
+  }
+
   nextLevel() {
     const targetLevel = this.level >= 2 ? 1 : this.level + 1;
     if (this.level >= 2) {
@@ -340,6 +352,7 @@ export class Game {
     this.ui.howtoOverlay?.classList.toggle("hidden", this.state !== "howto");
     this.ui.pauseOverlay?.classList.toggle("hidden", this.state !== "paused");
     this.ui.victoryOverlay?.classList.toggle("hidden", this.state !== "victory");
+    this.ui.gameoverOverlay?.classList.toggle("hidden", this.state !== "gameover");
     this.ui.hud?.classList.toggle("hidden", this.state === "title" || this.state === "howto");
 
     if (this.ui.levelEl) {
@@ -399,6 +412,13 @@ export class Game {
     // Update game entities, player, physics, and collisions
     for (const entity of this.entities) {
       entity.update?.(dt, this);
+    }
+
+    // Lose condition: if any furnace cools completely to minTemp (200°C)
+    const coldIndex = this.background.furnaces.findIndex((f) => f.temp <= this.background.minTemp);
+    if (coldIndex !== -1) {
+      this.loseLevel(`Furnace F${coldIndex + 1} cooled to 200°C! Final Score: ${Math.floor(this.score)}`);
+      return;
     }
 
     // Objective bonus: require all bellows nodes to be activated, then hold all furnaces balanced

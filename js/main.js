@@ -17,6 +17,8 @@ const game = new Game(canvas, {
   victoryOverlay: document.getElementById("victory-overlay"),
   victoryTitleEl: document.getElementById("victory-title"),
   victoryTextEl: document.getElementById("victory-text"),
+  gameoverOverlay: document.getElementById("gameover-overlay"),
+  gameoverTextEl: document.getElementById("gameover-text"),
   startBtn: document.getElementById("start-btn"),
   howtoBtn: document.getElementById("howto-btn"),
   howtoStartBtn: document.getElementById("howto-start-btn"),
@@ -29,6 +31,8 @@ const game = new Game(canvas, {
   pauseHomeBtn: document.getElementById("pause-home-btn"),
   nextLevelBtn: document.getElementById("next-level-btn"),
   replayBtn: document.getElementById("replay-btn"),
+  retryBtn: document.getElementById("retry-btn"),
+  gameoverHomeBtn: document.getElementById("gameover-home-btn"),
   soundBtn: document.getElementById("sound-btn"),
 });
 
