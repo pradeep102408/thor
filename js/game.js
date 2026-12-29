@@ -258,20 +258,27 @@ export class Game {
 
   completeLevel() {
     this.state = "victory";
+    const isFinal = this.level >= 2;
     if (this.ui.victoryTitleEl) {
-      this.ui.victoryTitleEl.textContent = `LEVEL ${this.level} COMPLETE!`;
+      this.ui.victoryTitleEl.textContent = isFinal ? "FOUNDRY MASTERED!" : `LEVEL ${this.level} COMPLETE!`;
     }
     if (this.ui.victoryTextEl) {
-      this.ui.victoryTextEl.textContent =
-        this.level === 1
-          ? `Tutorial cleared! Both furnaces stayed balanced. Score: ${Math.floor(this.score)}`
-          : `All linked furnaces held steady! Score: ${Math.floor(this.score)}`;
+      this.ui.victoryTextEl.textContent = isFinal
+        ? `Victory! You balanced all 4 linked furnaces through gravity shifts and active slag. Final Score: ${Math.floor(this.score)}`
+        : `Tutorial cleared! Both furnaces stayed balanced. Score: ${Math.floor(this.score)}`;
+    }
+    if (this.ui.nextLevelBtn) {
+      this.ui.nextLevelBtn.textContent = isFinal ? "Play Again" : "Next Level";
     }
     this.syncUI();
   }
 
   nextLevel() {
-    this.setupLevel(this.level + 1);
+    const targetLevel = this.level >= 2 ? 1 : this.level + 1;
+    if (this.level >= 2) {
+      this.score = 0;
+    }
+    this.setupLevel(targetLevel);
     this.state = "playing";
     this.lastTimestamp = performance.now();
     this.syncUI();
