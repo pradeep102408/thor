@@ -20,11 +20,13 @@ export class FoundryBackground {
       alpha: 0.04 + Math.random() * 0.05,
     }));
 
-    // Cached brick pattern offset rows
+    // Furnaces with temperature values (in °C)
+    this.minTemp = 200;
+    this.maxTemp = 1200;
     this.furnaces = [
-      { x: width * 0.22, width: 150, height: 220, heat: 0 },
-      { x: width * 0.5, width: 190, height: 255, main: true, heat: 0 },
-      { x: width * 0.78, width: 150, height: 220, heat: 0 },
+      { x: width * 0.22, width: 150, height: 220, heat: 0, temp: 620 },
+      { x: width * 0.5, width: 190, height: 255, main: true, heat: 0, temp: 700 },
+      { x: width * 0.78, width: 150, height: 220, heat: 0, temp: 640 },
     ];
   }
 
@@ -32,6 +34,7 @@ export class FoundryBackground {
     const f = this.furnaces[index];
     if (!f) return;
     f.heat = Math.min(1.5, f.heat + amount);
+    f.temp = Math.min(this.maxTemp, f.temp + 140 * amount);
 
     // Burst extra embers from the stoked furnace
     const floorY = this.height * 0.76;
@@ -71,6 +74,10 @@ export class FoundryBackground {
     for (const f of this.furnaces) {
       if (f.heat > 0) {
         f.heat = Math.max(0, f.heat - dt * 0.45);
+      }
+      // Slowly cool each furnace over time
+      if (f.temp > this.minTemp) {
+        f.temp = Math.max(this.minTemp, f.temp - dt * 22);
       }
     }
 
@@ -262,7 +269,55 @@ export class FoundryBackground {
       ctx.beginPath();
       ctx.arc(f.x, floorY - innerH * 0.4, haloRadius, 0, Math.PI * 2);
       ctx.fill();
+
+      // Temperature meter above each furnace
+      this.drawTemperatureMeter(ctx, f.x, top - 28, f.temp, i + 1);
     }
+  }
+
+  drawTemperatureMeter(ctx, cx, cy, temp, index) {
+    const meterW = 112;
+    const meterH = 12;
+    const ratio = Math.max(0, Math.min(1, (temp - this.minTemp) / (this.maxTemp - this.minTemp)));
+
+    // Backing panel
+    ctx.save();
+    ctx.fillStyle = "rgba(18, 12, 9, 0.86)";
+    ctx.strokeStyle = "rgba(255, 176, 92, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(cx - meterW * 0.5 - 8, cy - 22, meterW + 16, 42, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Label & numeric temperature
+    ctx.font = "bold 11px 'Segoe UI', system-ui, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#d9b48a";
+    ctx.fillText(`F${index}`, cx - meterW * 0.5, cy - 11);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = ratio > 0.78 ? "#ffe699" : ratio > 0.4 ? "#ffab52" : "#9ec5e6";
+    ctx.fillText(`${Math.round(temp)}°C`, cx + meterW * 0.5, cy - 11);
+
+    // Bar track
+    ctx.fillStyle = "#2a1e18";
+    ctx.beginPath();
+    ctx.roundRect(cx - meterW * 0.5, cy, meterW, meterH, 4);
+    ctx.fill();
+
+    // Bar fill
+    const fillW = Math.max(4, meterW * ratio);
+    const barGrad = ctx.createLinearGradient(cx - meterW * 0.5, 0, cx + meterW * 0.5, 0);
+    barGrad.addColorStop(0, "#4b8ec2");
+    barGrad.addColorStop(0.45, "#e87a24");
+    barGrad.addColorStop(1, "#fff099");
+    ctx.fillStyle = barGrad;
+    ctx.beginPath();
+    ctx.roundRect(cx - meterW * 0.5, cy, fillW, meterH, 4);
+    ctx.fill();
+    ctx.restore();
   }
 
   drawMoltenStream(ctx, cx, floorY) {
