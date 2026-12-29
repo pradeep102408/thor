@@ -22,10 +22,34 @@ export class FoundryBackground {
 
     // Cached brick pattern offset rows
     this.furnaces = [
-      { x: width * 0.22, width: 150, height: 220 },
-      { x: width * 0.5, width: 190, height: 255, main: true },
-      { x: width * 0.78, width: 150, height: 220 },
+      { x: width * 0.22, width: 150, height: 220, heat: 0 },
+      { x: width * 0.5, width: 190, height: 255, main: true, heat: 0 },
+      { x: width * 0.78, width: 150, height: 220, heat: 0 },
     ];
+  }
+
+  stokeFurnace(index, amount = 1) {
+    const f = this.furnaces[index];
+    if (!f) return;
+    f.heat = Math.min(1.5, f.heat + amount);
+
+    // Burst extra embers from the stoked furnace
+    const floorY = this.height * 0.76;
+    for (let i = 0; i < 12; i++) {
+      this.embers.push({
+        x: f.x + (Math.random() - 0.5) * f.width * 0.6,
+        y: floorY - 30 - Math.random() * 80,
+        vx: (Math.random() - 0.5) * 90,
+        vy: -(80 + Math.random() * 120),
+        size: 1.8 + Math.random() * 3,
+        alpha: 0.9,
+        flickerSpeed: 6 + Math.random() * 6,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    if (this.embers.length > 90) {
+      this.embers.splice(0, this.embers.length - 90);
+    }
   }
 
   createEmber(randomY = false) {
@@ -43,6 +67,12 @@ export class FoundryBackground {
 
   update(dt) {
     this.time += dt;
+
+    for (const f of this.furnaces) {
+      if (f.heat > 0) {
+        f.heat = Math.max(0, f.heat - dt * 0.45);
+      }
+    }
 
     for (const ember of this.embers) {
       ember.x += ember.vx * dt + Math.sin(this.time * 2 + ember.phase) * 10 * dt;
@@ -168,7 +198,8 @@ export class FoundryBackground {
       const f = this.furnaces[i];
       const left = f.x - f.width * 0.5;
       const top = floorY - f.height;
-      const flicker = 0.88 + Math.sin(this.time * (4.2 + i * 0.9) + i * 1.7) * 0.12;
+      const heatBoost = f.heat * 0.45;
+      const flicker = Math.min(1.4, 0.88 + Math.sin(this.time * (4.2 + i * 0.9 + f.heat * 6) + i * 1.7) * 0.12 + heatBoost);
 
       // Hood / chimney
       ctx.fillStyle = "#1f1713";
@@ -222,13 +253,14 @@ export class FoundryBackground {
         }
       }
 
-      // Soft outer halo
-      const halo = ctx.createRadialGradient(f.x, floorY - innerH * 0.4, 20, f.x, floorY - innerH * 0.4, f.width * 1.15);
-      halo.addColorStop(0, `rgba(255, 122, 32, ${0.24 * flicker})`);
+      // Soft outer halo (expands when stoked)
+      const haloRadius = f.width * (1.15 + f.heat * 0.45);
+      const halo = ctx.createRadialGradient(f.x, floorY - innerH * 0.4, 20, f.x, floorY - innerH * 0.4, haloRadius);
+      halo.addColorStop(0, `rgba(255, 138, 36, ${Math.min(0.62, 0.24 * flicker + f.heat * 0.2)})`);
       halo.addColorStop(1, "rgba(255, 80, 10, 0)");
       ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(f.x, floorY - innerH * 0.4, f.width * 1.15, 0, Math.PI * 2);
+      ctx.arc(f.x, floorY - innerH * 0.4, haloRadius, 0, Math.PI * 2);
       ctx.fill();
     }
   }

@@ -57,8 +57,15 @@ export class Game {
       this.pointer.y = ((e.clientY - rect.top) / rect.height) * this.height;
     });
 
-    this.canvas.addEventListener("pointerdown", () => {
+    this.canvas.addEventListener("pointerdown", (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      this.pointer.x = ((e.clientX - rect.left) / rect.width) * this.width;
+      this.pointer.y = ((e.clientY - rect.top) / rect.height) * this.height;
       this.pointer.down = true;
+
+      if (this.state === "playing") {
+        this.activateBellowsAt(this.pointer.x, this.pointer.y);
+      }
     });
 
     window.addEventListener("pointerup", () => {
@@ -81,7 +88,7 @@ export class Game {
 
     if (this.state === "title" && (e.code === "Enter" || e.code === "Space")) {
       this.start();
-    } else if (this.state === "playing" && e.code === "Space") {
+    } else if (this.state === "playing" && (e.code === "Space" || e.code === "KeyE")) {
       this.player.triggerPump();
       this.pumpNearestBellows();
     } else if (e.code === "Escape" && this.state === "howto") {
@@ -106,6 +113,27 @@ export class Game {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  activateBellows(bellows) {
+    if (!bellows) return;
+    bellows.compress();
+    this.background.stokeFurnace(bellows.id - 1, 1);
+    this.score += 1;
+    this.syncUI();
+  }
+
+  activateBellowsAt(x, y) {
+    for (const b of this.bellows) {
+      const dx = Math.abs(x - b.x);
+      const dy = y - (b.y - 38);
+      if (dx <= b.width * 0.65 && Math.abs(dy) <= b.height * 0.85) {
+        this.player.triggerPump();
+        this.activateBellows(b);
+        return true;
+      }
+    }
+    return false;
+  }
+
   pumpNearestBellows() {
     let closest = null;
     let minDist = 110;
@@ -117,9 +145,7 @@ export class Game {
       }
     }
     if (closest) {
-      closest.compress();
-      this.score += 1;
-      this.syncUI();
+      this.activateBellows(closest);
     }
   }
 
