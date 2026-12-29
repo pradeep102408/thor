@@ -1,4 +1,5 @@
 import { FoundryBackground } from "./background.js";
+import { Player } from "./player.js";
 
 export const LOGICAL_WIDTH = 1280;
 export const LOGICAL_HEIGHT = 720;
@@ -18,7 +19,13 @@ export class Game {
     this.pointer = { x: this.width * 0.5, y: this.height * 0.5, down: false };
 
     this.background = new FoundryBackground(this.width, this.height);
-    this.entities = [];
+    this.player = new Player(this.width * 0.5, this.height * 0.88, {
+      minX: 72,
+      maxX: this.width - 72,
+      minY: this.height * 0.78,
+      maxY: this.height - 20,
+    });
+    this.entities = [this.player];
 
     this.lastTimestamp = 0;
     this.rafId = null;
@@ -67,6 +74,8 @@ export class Game {
 
     if (this.state === "title" && (e.code === "Enter" || e.code === "Space")) {
       this.start();
+    } else if (this.state === "playing" && e.code === "Space") {
+      this.player.triggerPump();
     } else if (e.code === "Escape" && this.state === "howto") {
       this.closeHowTo();
     } else if (e.code === "KeyP" || e.code === "Escape") {
