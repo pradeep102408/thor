@@ -52,6 +52,9 @@ export class Game {
     });
 
     this.ui.startBtn?.addEventListener("click", () => this.start());
+    this.ui.howtoBtn?.addEventListener("click", () => this.openHowTo());
+    this.ui.howtoStartBtn?.addEventListener("click", () => this.start());
+    this.ui.howtoBackBtn?.addEventListener("click", () => this.closeHowTo());
     this.ui.resumeBtn?.addEventListener("click", () => this.resume());
   }
 
@@ -64,6 +67,8 @@ export class Game {
 
     if (this.state === "title" && (e.code === "Enter" || e.code === "Space")) {
       this.start();
+    } else if (e.code === "Escape" && this.state === "howto") {
+      this.closeHowTo();
     } else if (e.code === "KeyP" || e.code === "Escape") {
       if (this.state === "playing") {
         this.pause();
@@ -82,6 +87,16 @@ export class Game {
     this.canvas.width = Math.round(this.width * dpr);
     this.canvas.height = Math.round(this.height * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  openHowTo() {
+    this.state = "howto";
+    this.syncUI();
+  }
+
+  closeHowTo() {
+    this.state = "title";
+    this.syncUI();
   }
 
   start() {
@@ -105,8 +120,9 @@ export class Game {
 
   syncUI() {
     this.ui.titleOverlay?.classList.toggle("hidden", this.state !== "title");
+    this.ui.howtoOverlay?.classList.toggle("hidden", this.state !== "howto");
     this.ui.pauseOverlay?.classList.toggle("hidden", this.state !== "paused");
-    this.ui.hud?.classList.toggle("hidden", this.state === "title");
+    this.ui.hud?.classList.toggle("hidden", this.state === "title" || this.state === "howto");
 
     if (this.ui.scoreEl) {
       this.ui.scoreEl.textContent = String(this.score);

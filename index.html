@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Foundry Forge — 2D HTML5 Canvas Game</title>
+  <title>Molten-Slag Bellows</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -23,12 +23,33 @@
       </div>
 
       <div id="title-overlay" class="overlay">
-        <div class="overlay-card">
+        <div class="overlay-card title-card">
           <p class="eyebrow">SMELTING HALL SECTOR 04</p>
-          <h1>FOUNDRY FORGE</h1>
-          <p class="subtitle">2D HTML5 Canvas &bull; Ready for Entities &amp; Gameplay</p>
-          <button id="start-btn" type="button">ENTER HALL</button>
+          <h1 class="game-title">Molten-Slag<br /><span>Bellows</span></h1>
+          <div class="title-divider"></div>
+          <p class="subtitle">Stoke the furnaces. Control the slag. Survive the heat.</p>
+          <div class="button-group">
+            <button id="start-btn" type="button" class="btn-primary">Start Game</button>
+            <button id="howto-btn" type="button" class="btn-secondary">How to Play</button>
+          </div>
           <p class="hint">Press <kbd>SPACE</kbd> or <kbd>ENTER</kbd> to start &bull; <kbd>P</kbd> to pause</p>
+        </div>
+      </div>
+
+      <div id="howto-overlay" class="overlay hidden">
+        <div class="overlay-card howto-card">
+          <p class="eyebrow">FOUNDRY MANUAL</p>
+          <h2>How to Play</h2>
+          <ul class="howto-list">
+            <li><kbd>A</kbd> / <kbd>D</kbd> or <kbd>&larr;</kbd> / <kbd>&rarr;</kbd> &mdash; Move across the smelting floor</li>
+            <li><kbd>SPACE</kbd> &mdash; Pump the bellows / interact</li>
+            <li><kbd>P</kbd> or <kbd>ESC</kbd> &mdash; Pause the game</li>
+          </ul>
+          <p class="howto-note">Keep the molten slag moving and avoid letting the furnace overheat.</p>
+          <div class="button-group">
+            <button id="howto-start-btn" type="button" class="btn-primary">Start Game</button>
+            <button id="howto-back-btn" type="button" class="btn-secondary">Back</button>
+          </div>
         </div>
       </div>
 
