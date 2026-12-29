@@ -1,6 +1,7 @@
 import { FoundryBackground } from "./background.js";
 import { Bellows } from "./bellows.js";
 import { Player } from "./player.js";
+import { SlagCrust } from "./slag.js";
 
 export const LOGICAL_WIDTH = 1280;
 export const LOGICAL_HEIGHT = 720;
@@ -26,13 +27,17 @@ export class Game {
       new Bellows(2, this.width * 0.5 - 135, floorY + 26, 1),
       new Bellows(3, this.width * 0.78 + 115, floorY + 26, -1),
     ];
+    this.slagCrusts = [
+      new SlagCrust(this.width * 0.34, this.height * 0.88 + 4, 88),
+      new SlagCrust(this.width * 0.66, this.height * 0.88 + 4, 96),
+    ];
     this.player = new Player(this.width * 0.5, this.height * 0.88, {
       minX: 72,
       maxX: this.width - 72,
       minY: this.height * 0.78,
       maxY: this.height - 20,
     });
-    this.entities = [...this.bellows, this.player];
+    this.entities = [...this.bellows, ...this.slagCrusts, this.player];
 
     this.lastTimestamp = 0;
     this.rafId = null;
