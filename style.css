@@ -108,6 +108,23 @@ body {
   transition: width 0.12s linear;
 }
 
+.sound-btn {
+  min-width: auto;
+  padding: 6px 12px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  pointer-events: auto;
+  background: rgba(16, 11, 9, 0.78);
+  border: 1px solid rgba(255, 148, 66, 0.45);
+  color: #ffe3b8;
+  box-shadow: none;
+}
+
+.sound-btn.muted {
+  opacity: 0.65;
+  color: #b89878;
+}
+
 .hud-label {
   font-size: 11px;
   letter-spacing: 0.14em;

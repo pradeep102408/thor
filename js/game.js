@@ -1,3 +1,4 @@
+import { SoundManager } from "./audio.js";
 import { FoundryBackground } from "./background.js";
 import { Bellows } from "./bellows.js";
 import { Player } from "./player.js";
@@ -26,6 +27,7 @@ export class Game {
     this.pointer = { x: this.width * 0.5, y: this.height * 0.5, down: false };
 
     this.background = new FoundryBackground(this.width, this.height);
+    this.sound = new SoundManager();
     this.player = new Player(this.width * 0.5, this.height * 0.88, {
       minX: 72,
       maxX: this.width - 72,
@@ -146,6 +148,15 @@ export class Game {
     this.ui.resumeBtn?.addEventListener("click", () => this.resume());
     this.ui.nextLevelBtn?.addEventListener("click", () => this.nextLevel());
     this.ui.replayBtn?.addEventListener("click", () => this.replayLevel());
+    this.ui.soundBtn?.addEventListener("click", () => this.toggleSound());
+  }
+
+  toggleSound() {
+    const enabled = this.sound.toggle();
+    if (this.ui.soundBtn) {
+      this.ui.soundBtn.textContent = enabled ? "SFX: ON" : "SFX: OFF";
+      this.ui.soundBtn.classList.toggle("muted", !enabled);
+    }
   }
 
   handleKeyDown(e) {
@@ -186,6 +197,8 @@ export class Game {
     if (!bellows) return;
     bellows.compress();
     this.background.stokeFurnace(bellows.id - 1, 1);
+    this.sound.playBellows();
+    this.sound.playFurnace();
     this.score += 1;
 
     // Rotate gravity 90° clockwise after every fifth bellows action
@@ -194,6 +207,7 @@ export class Game {
       this.gravityDir = (this.gravityDir + 1) % 4;
       this.rotationFlash = 0.7;
       this.player.setGravityDir(this.gravityDir);
+      this.sound.playGravityShift();
     }
 
     // Track activated bellows across all levels
@@ -252,12 +266,14 @@ export class Game {
   start() {
     this.state = "playing";
     this.score = 0;
+    this.sound.startAmbient();
     this.setupLevel(1);
     this.syncUI();
   }
 
   completeLevel() {
     this.state = "victory";
+    this.sound.playVictory();
     const isFinal = this.level >= 2;
     if (this.ui.victoryTitleEl) {
       this.ui.victoryTitleEl.textContent = isFinal ? "FOUNDRY MASTERED!" : `LEVEL ${this.level} COMPLETE!`;

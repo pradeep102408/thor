@@ -23,6 +23,7 @@ const game = new Game(canvas, {
   resumeBtn: document.getElementById("resume-btn"),
   nextLevelBtn: document.getElementById("next-level-btn"),
   replayBtn: document.getElementById("replay-btn"),
+  soundBtn: document.getElementById("sound-btn"),
 });
 
 game.run();
