@@ -185,7 +185,7 @@ export class Game {
     this.ui.hud?.classList.toggle("hidden", this.state === "title" || this.state === "howto");
 
     if (this.ui.scoreEl) {
-      this.ui.scoreEl.textContent = String(this.score);
+      this.ui.scoreEl.textContent = String(Math.floor(this.score));
     }
     if (this.ui.stateEl) {
       this.ui.stateEl.textContent = this.state.toUpperCase();
@@ -220,9 +220,22 @@ export class Game {
       return;
     }
 
-    // Placeholder: update game entities, player, physics, and collisions here
+    // Update game entities, player, physics, and collisions
     for (const entity of this.entities) {
       entity.update?.(dt, this);
+    }
+
+    // Objective bonus: earn score while all linked furnaces stay in the target zone
+    if (this.background.areAllFurnacesOptimal()) {
+      this.score += dt * 5;
+      if (this.ui.scoreEl) {
+        this.ui.scoreEl.textContent = String(Math.floor(this.score));
+      }
+      if (this.ui.stateEl) {
+        this.ui.stateEl.textContent = "BALANCED";
+      }
+    } else if (this.ui.stateEl) {
+      this.ui.stateEl.textContent = "STOKING";
     }
   }
 

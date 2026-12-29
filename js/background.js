@@ -20,14 +20,26 @@ export class FoundryBackground {
       alpha: 0.04 + Math.random() * 0.05,
     }));
 
-    // Furnaces with temperature values (in °C)
+    // Furnaces with temperature values (in °C) and target operating range
     this.minTemp = 200;
     this.maxTemp = 1200;
+    this.targetMin = 700;
+    this.targetMax = 1050;
     this.furnaces = [
       { x: width * 0.22, width: 150, height: 220, heat: 0, temp: 620 },
-      { x: width * 0.5, width: 190, height: 255, main: true, heat: 0, temp: 700 },
+      { x: width * 0.5, width: 190, height: 255, main: true, heat: 0, temp: 720 },
       { x: width * 0.78, width: 150, height: 220, heat: 0, temp: 640 },
     ];
+
+    // Metal pipes linking adjacent hearths
+    this.links = [
+      { from: 0, to: 1, flow: 0 },
+      { from: 1, to: 2, flow: 0 },
+    ];
+  }
+
+  areAllFurnacesOptimal() {
+    return this.furnaces.every((f) => f.temp >= this.targetMin && f.temp <= this.targetMax);
   }
 
   stokeFurnace(index, amount = 1) {
@@ -77,8 +89,21 @@ export class FoundryBackground {
       }
       // Slowly cool each furnace over time
       if (f.temp > this.minTemp) {
-        f.temp = Math.max(this.minTemp, f.temp - dt * 22);
+        f.temp = Math.max(this.minTemp, f.temp - dt * 20);
       }
+    }
+
+    // Transfer heat between linked furnaces via metal pipes
+    const transferRate = 0.22;
+    for (const link of this.links) {
+      const a = this.furnaces[link.from];
+      const b = this.furnaces[link.to];
+      const diff = a.temp - b.temp;
+      const transfer = diff * transferRate * dt;
+      a.temp = Math.max(this.minTemp, Math.min(this.maxTemp, a.temp - transfer));
+      b.temp = Math.max(this.minTemp, Math.min(this.maxTemp, b.temp + transfer));
+      // Normalized flow direction & intensity (-1..1)
+      link.flow = Math.max(-1, Math.min(1, diff / 350));
     }
 
     for (const ember of this.embers) {
@@ -109,6 +134,7 @@ export class FoundryBackground {
 
     this.drawBackWall(ctx, w, h, floorY);
     this.drawSidePillars(ctx, w, h, floorY);
+    this.drawConnectingPipes(ctx, floorY);
     this.drawFurnaces(ctx, floorY);
     this.drawMoltenStream(ctx, w * 0.5, floorY);
     this.drawCatwalkAndGirders(ctx, w, h);
@@ -275,16 +301,77 @@ export class FoundryBackground {
     }
   }
 
+  drawConnectingPipes(ctx, floorY) {
+    const pipeY = floorY - 98;
+    const pipeH = 22;
+
+    for (const link of this.links) {
+      const a = this.furnaces[link.from];
+      const b = this.furnaces[link.to];
+      const x1 = a.x + a.width * 0.36;
+      const x2 = b.x - b.width * 0.36;
+      const len = x2 - x1;
+      const absFlow = Math.abs(link.flow);
+
+      // Outer heavy iron pipe
+      const pipeGrad = ctx.createLinearGradient(0, pipeY - pipeH * 0.5, 0, pipeY + pipeH * 0.5);
+      pipeGrad.addColorStop(0, "#4a382e");
+      pipeGrad.addColorStop(0.5, "#231a15");
+      pipeGrad.addColorStop(1, "#120c0a");
+      ctx.fillStyle = pipeGrad;
+      ctx.fillRect(x1, pipeY - pipeH * 0.5, len, pipeH);
+
+      // Glowing heat core inside pipe window
+      const glowAlpha = Math.min(0.95, 0.25 + absFlow * 0.7);
+      ctx.fillStyle = `rgba(255, 130, 34, ${glowAlpha})`;
+      ctx.fillRect(x1, pipeY - 4, len, 8);
+
+      // Soft outer heat bloom around the pipe
+      const bloomGrad = ctx.createLinearGradient(0, pipeY - 24, 0, pipeY + 24);
+      bloomGrad.addColorStop(0, "rgba(255, 110, 20, 0)");
+      bloomGrad.addColorStop(0.5, `rgba(255, 140, 42, ${absFlow * 0.38})`);
+      bloomGrad.addColorStop(1, "rgba(255, 110, 20, 0)");
+      ctx.fillStyle = bloomGrad;
+      ctx.fillRect(x1, pipeY - 24, len, 48);
+
+      // Animated glowing heat pulses moving toward the cooler furnace
+      if (absFlow > 0.04) {
+        const dir = link.flow >= 0 ? 1 : -1;
+        const speed = 70 + absFlow * 110;
+        const count = 3;
+        for (let i = 0; i < count; i++) {
+          let phase = ((this.time * speed) / len + i / count) % 1;
+          if (dir < 0) phase = 1 - phase;
+          const px = x1 + phase * len;
+          const pg = ctx.createRadialGradient(px, pipeY, 1, px, pipeY, 14);
+          pg.addColorStop(0, `rgba(255, 245, 185, ${Math.min(1, 0.55 + absFlow * 0.45)})`);
+          pg.addColorStop(1, "rgba(255, 100, 15, 0)");
+          ctx.fillStyle = pg;
+          ctx.beginPath();
+          ctx.arc(px, pipeY, 14, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Iron flange collars
+      ctx.fillStyle = "#3c2e26";
+      for (const fx of [x1 + 6, x1 + len * 0.5 - 5, x2 - 16]) {
+        ctx.fillRect(fx, pipeY - pipeH * 0.5 - 4, 10, pipeH + 8);
+      }
+    }
+  }
+
   drawTemperatureMeter(ctx, cx, cy, temp, index) {
     const meterW = 112;
     const meterH = 12;
     const ratio = Math.max(0, Math.min(1, (temp - this.minTemp) / (this.maxTemp - this.minTemp)));
+    const isOptimal = temp >= this.targetMin && temp <= this.targetMax;
 
     // Backing panel
     ctx.save();
     ctx.fillStyle = "rgba(18, 12, 9, 0.86)";
-    ctx.strokeStyle = "rgba(255, 176, 92, 0.45)";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = isOptimal ? "rgba(140, 235, 140, 0.78)" : "rgba(255, 176, 92, 0.45)";
+    ctx.lineWidth = isOptimal ? 2 : 1.5;
     ctx.beginPath();
     ctx.roundRect(cx - meterW * 0.5 - 8, cy - 22, meterW + 16, 42, 6);
     ctx.fill();
@@ -294,8 +381,8 @@ export class FoundryBackground {
     ctx.font = "bold 11px 'Segoe UI', system-ui, sans-serif";
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    ctx.fillStyle = "#d9b48a";
-    ctx.fillText(`F${index}`, cx - meterW * 0.5, cy - 11);
+    ctx.fillStyle = isOptimal ? "#b4f2b4" : "#d9b48a";
+    ctx.fillText(isOptimal ? `F${index} OK` : `F${index}`, cx - meterW * 0.5, cy - 11);
 
     ctx.textAlign = "right";
     ctx.fillStyle = ratio > 0.78 ? "#ffe699" : ratio > 0.4 ? "#ffab52" : "#9ec5e6";
@@ -317,6 +404,19 @@ export class FoundryBackground {
     ctx.beginPath();
     ctx.roundRect(cx - meterW * 0.5, cy, fillW, meterH, 4);
     ctx.fill();
+
+    // Target zone bracket markers on the bar
+    const minRatio = (this.targetMin - this.minTemp) / (this.maxTemp - this.minTemp);
+    const maxRatio = (this.targetMax - this.minTemp) / (this.maxTemp - this.minTemp);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+    ctx.lineWidth = 1.5;
+    for (const r of [minRatio, maxRatio]) {
+      const mx = cx - meterW * 0.5 + meterW * r;
+      ctx.beginPath();
+      ctx.moveTo(mx, cy - 1);
+      ctx.lineTo(mx, cy + meterH + 1);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
