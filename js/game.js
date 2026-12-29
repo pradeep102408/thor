@@ -118,6 +118,8 @@ export class Game {
     this.ui.howtoStartBtn?.addEventListener("click", () => this.start());
     this.ui.howtoBackBtn?.addEventListener("click", () => this.closeHowTo());
     this.ui.resumeBtn?.addEventListener("click", () => this.resume());
+    this.ui.nextLevelBtn?.addEventListener("click", () => this.nextLevel());
+    this.ui.replayBtn?.addEventListener("click", () => this.replayLevel());
   }
 
   handleKeyDown(e) {
@@ -217,6 +219,34 @@ export class Game {
     this.syncUI();
   }
 
+  completeLevel() {
+    this.state = "victory";
+    if (this.ui.victoryTitleEl) {
+      this.ui.victoryTitleEl.textContent = `LEVEL ${this.level} COMPLETE!`;
+    }
+    if (this.ui.victoryTextEl) {
+      this.ui.victoryTextEl.textContent =
+        this.level === 1
+          ? `Tutorial cleared! Both furnaces stayed balanced. Score: ${Math.floor(this.score)}`
+          : `All linked furnaces held steady! Score: ${Math.floor(this.score)}`;
+    }
+    this.syncUI();
+  }
+
+  nextLevel() {
+    this.setupLevel(this.level + 1);
+    this.state = "playing";
+    this.lastTimestamp = performance.now();
+    this.syncUI();
+  }
+
+  replayLevel() {
+    this.setupLevel(this.level);
+    this.state = "playing";
+    this.lastTimestamp = performance.now();
+    this.syncUI();
+  }
+
   pause() {
     if (this.state !== "playing") return;
     this.state = "paused";
@@ -234,6 +264,7 @@ export class Game {
     this.ui.titleOverlay?.classList.toggle("hidden", this.state !== "title");
     this.ui.howtoOverlay?.classList.toggle("hidden", this.state !== "howto");
     this.ui.pauseOverlay?.classList.toggle("hidden", this.state !== "paused");
+    this.ui.victoryOverlay?.classList.toggle("hidden", this.state !== "victory");
     this.ui.hud?.classList.toggle("hidden", this.state === "title" || this.state === "howto");
 
     if (this.ui.levelEl) {
@@ -287,12 +318,14 @@ export class Game {
       entity.update?.(dt, this);
     }
 
-    // Objective bonus: earn score and progress while all linked furnaces stay in the target zone
-    if (this.background.areAllFurnacesOptimal()) {
+    // Objective bonus: require tutorial bellows on Level 1, then hold all furnaces balanced
+    const bellowsReady = this.level !== 1 || this.tutorialStep >= 2;
+    if (bellowsReady && this.background.areAllFurnacesOptimal()) {
       this.score += dt * 5;
-      this.progress = Math.min(100, this.progress + dt * 10);
+      this.progress = Math.min(100, this.progress + dt * 12);
       if (this.progress >= 100) {
-        this.setupLevel(this.level + 1);
+        this.completeLevel();
+        return;
       }
       if (this.ui.stateEl) {
         this.ui.stateEl.textContent = "BALANCED";
