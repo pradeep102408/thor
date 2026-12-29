@@ -25,17 +25,30 @@ export class FoundryBackground {
     this.maxTemp = 1200;
     this.targetMin = 700;
     this.targetMax = 1050;
-    this.furnaces = [
-      { x: width * 0.22, width: 150, height: 220, heat: 0, temp: 620 },
-      { x: width * 0.5, width: 190, height: 255, main: true, heat: 0, temp: 720 },
-      { x: width * 0.78, width: 150, height: 220, heat: 0, temp: 640 },
-    ];
+    this.configureLevel(1);
+  }
 
-    // Metal pipes linking adjacent hearths
-    this.links = [
-      { from: 0, to: 1, flow: 0 },
-      { from: 1, to: 2, flow: 0 },
-    ];
+  configureLevel(level = 1) {
+    const w = this.width;
+    if (level === 1) {
+      // Guided tutorial: two connected furnaces
+      this.furnaces = [
+        { x: w * 0.3, width: 175, height: 240, heat: 0, temp: 580 },
+        { x: w * 0.7, width: 175, height: 240, heat: 0, temp: 580 },
+      ];
+      this.links = [{ from: 0, to: 1, flow: 0 }];
+    } else {
+      // Standard smelting hall: three connected furnaces
+      this.furnaces = [
+        { x: w * 0.22, width: 150, height: 220, heat: 0, temp: 620 },
+        { x: w * 0.5, width: 190, height: 255, main: true, heat: 0, temp: 720 },
+        { x: w * 0.78, width: 150, height: 220, heat: 0, temp: 640 },
+      ];
+      this.links = [
+        { from: 0, to: 1, flow: 0 },
+        { from: 1, to: 2, flow: 0 },
+      ];
+    }
   }
 
   areAllFurnacesOptimal() {

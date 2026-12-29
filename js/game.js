@@ -23,27 +23,14 @@ export class Game {
     this.pointer = { x: this.width * 0.5, y: this.height * 0.5, down: false };
 
     this.background = new FoundryBackground(this.width, this.height);
-    const floorY = this.height * 0.76;
-    this.bellows = [
-      new Bellows(1, this.width * 0.22 - 115, floorY + 26, 1),
-      new Bellows(2, this.width * 0.5 - 135, floorY + 26, 1),
-      new Bellows(3, this.width * 0.78 + 115, floorY + 26, -1),
-    ];
-    this.slagCrusts = [
-      new SlagCrust(this.width * 0.34, this.height * 0.88 + 4, 88),
-      new SlagCrust(this.width * 0.66, this.height * 0.88 + 4, 96),
-    ];
-    this.platforms = [
-      { x: this.width * 0.34 - 72, y: this.height * 0.72, width: 144, height: 16 },
-      { x: this.width * 0.66 - 72, y: this.height * 0.72, width: 144, height: 16 },
-    ];
     this.player = new Player(this.width * 0.5, this.height * 0.88, {
       minX: 72,
       maxX: this.width - 72,
       minY: this.height * 0.78,
       maxY: this.height - 20,
     });
-    this.entities = [...this.bellows, ...this.slagCrusts, this.player];
+    this.tutorialStep = 0; // 0: pump B1, 1: pump B2, 2: balance both
+    this.setupLevel(1);
 
     this.lastTimestamp = 0;
     this.rafId = null;
@@ -55,6 +42,49 @@ export class Game {
     this.bindEvents();
     this.resize();
     this.syncUI();
+  }
+
+  setupLevel(level) {
+    this.level = level;
+    this.progress = 0;
+    this.background.configureLevel(level);
+    const floorY = this.height * 0.76;
+
+    if (level === 1) {
+      // Guided tutorial level: 2 connected furnaces, 2 bellows, 1 manageable slag crust
+      this.tutorialStep = 0;
+      this.bellows = [
+        new Bellows(1, this.width * 0.3 - 125, floorY + 26, 1),
+        new Bellows(2, this.width * 0.7 + 125, floorY + 26, -1),
+      ];
+      this.slagCrusts = [
+        new SlagCrust(this.width * 0.5, this.height * 0.88 + 4, 80),
+      ];
+      this.platforms = [
+        { x: this.width * 0.5 - 76, y: this.height * 0.72, width: 152, height: 16 },
+      ];
+    } else {
+      this.tutorialStep = 2;
+      this.bellows = [
+        new Bellows(1, this.width * 0.22 - 115, floorY + 26, 1),
+        new Bellows(2, this.width * 0.5 - 135, floorY + 26, 1),
+        new Bellows(3, this.width * 0.78 + 115, floorY + 26, -1),
+      ];
+      this.slagCrusts = [
+        new SlagCrust(this.width * 0.34, this.height * 0.88 + 4, 88),
+        new SlagCrust(this.width * 0.66, this.height * 0.88 + 4, 96),
+      ];
+      this.platforms = [
+        { x: this.width * 0.34 - 72, y: this.height * 0.72, width: 144, height: 16 },
+        { x: this.width * 0.66 - 72, y: this.height * 0.72, width: 144, height: 16 },
+      ];
+    }
+
+    this.player.x = this.width * 0.5;
+    this.player.y = this.player.groundY;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.entities = [...this.bellows, ...this.slagCrusts, this.player];
   }
 
   bindEvents() {
@@ -129,6 +159,16 @@ export class Game {
     bellows.compress();
     this.background.stokeFurnace(bellows.id - 1, 1);
     this.score += 1;
+
+    // Advance guided tutorial steps on Level 1
+    if (this.level === 1) {
+      if (this.tutorialStep === 0 && bellows.id === 1) {
+        this.tutorialStep = 1;
+      } else if (this.tutorialStep === 1 && bellows.id === 2) {
+        this.tutorialStep = 2;
+      }
+    }
+
     this.syncUI();
   }
 
@@ -173,8 +213,7 @@ export class Game {
   start() {
     this.state = "playing";
     this.score = 0;
-    this.level = 1;
-    this.progress = 0;
+    this.setupLevel(1);
     this.syncUI();
   }
 
@@ -253,14 +292,27 @@ export class Game {
       this.score += dt * 5;
       this.progress = Math.min(100, this.progress + dt * 10);
       if (this.progress >= 100) {
-        this.level += 1;
-        this.progress = 0;
+        this.setupLevel(this.level + 1);
       }
       if (this.ui.stateEl) {
         this.ui.stateEl.textContent = "BALANCED";
       }
     } else if (this.ui.stateEl) {
       this.ui.stateEl.textContent = "STOKING";
+    }
+
+    if (this.ui.objectiveEl) {
+      if (this.level === 1) {
+        if (this.tutorialStep === 0) {
+          this.ui.objectiveEl.textContent = "Tutorial 1/3: Walk to B1 and press E or Click";
+        } else if (this.tutorialStep === 1) {
+          this.ui.objectiveEl.textContent = "Tutorial 2/3: Pump B2 to heat the second furnace";
+        } else {
+          this.ui.objectiveEl.textContent = "Tutorial 3/3: Keep F1 & F2 between 700°C–1050°C";
+        }
+      } else {
+        this.ui.objectiveEl.textContent = "Keep F1–F3 between 700°C–1050°C";
+      }
     }
 
     if (this.ui.levelEl) {
