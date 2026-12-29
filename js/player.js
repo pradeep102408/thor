@@ -35,6 +35,15 @@ export class Player {
     this.pumpTimer = 0;
     this.squashX = 1;
     this.squashY = 1;
+
+    // Gravity rotation state: 0=Down, 1=Left, 2=Up, 3=Right
+    this.gravityDir = 0;
+    this.visualAngle = 0;
+  }
+
+  setGravityDir(dir) {
+    this.gravityDir = ((dir % 4) + 4) % 4;
+    this.onGround = false;
   }
 
   triggerPump() {
@@ -98,16 +107,34 @@ export class Player {
       this.vy += this.gravity * 1.4 * dt;
     }
 
-    // Apply gravity & integrate position
+    // Apply gravity along active gravity direction (0=Down, 1=Left, 2=Up, 3=Right)
     const prevY = this.y;
-    this.vy += this.gravity * dt;
+    const prevX = this.x;
+    const gVectors = [
+      [0, 1],   // Down
+      [-1, 0],  // Left
+      [0, -1],  // Up
+      [1, 0],   // Right
+    ];
+    const [gx, gy] = gVectors[this.gravityDir];
+
+    if (this.gravityDir === 0) {
+      this.vy += this.gravity * dt;
+    } else if (this.gravityDir === 2) {
+      this.vy -= this.gravity * 0.7 * dt;
+    } else {
+      // Sideways gravity (Left or Right)
+      this.vx += gx * this.gravity * 0.55 * dt;
+      this.vy += this.gravity * 0.15 * dt;
+    }
+
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    // Platform top-surface collision (one-way landing from above)
+    // Platform top-surface collision (one-way landing from above when gravity is Down)
     this.onGround = false;
     const halfW = this.width * 0.5;
-    if (game.platforms && this.vy >= 0) {
+    if (this.gravityDir === 0 && game.platforms && this.vy >= 0) {
       for (const plat of game.platforms) {
         const withinX = this.x + halfW * 0.7 > plat.x && this.x - halfW * 0.7 < plat.x + plat.width;
         const crossedTop = prevY <= plat.y + 8 && this.y >= plat.y;
@@ -132,23 +159,30 @@ export class Player {
       }
       this.y = this.groundY;
       this.vy = 0;
-      this.onGround = true;
+      if (this.gravityDir === 0) this.onGround = true;
     }
 
     // Ceiling wall collision
     if (this.y - this.height < 64) {
       this.y = 64 + this.height;
       if (this.vy < 0) this.vy = 0;
+      if (this.gravityDir === 2) this.onGround = true;
     }
 
-    // Keep player strictly inside horizontal wall bounds
+    // Side wall collisions
     if (this.x < this.bounds.minX + halfW) {
       this.x = this.bounds.minX + halfW;
       this.vx = 0;
+      if (this.gravityDir === 1) this.onGround = true;
     } else if (this.x > this.bounds.maxX - halfW) {
       this.x = this.bounds.maxX - halfW;
       this.vx = 0;
+      if (this.gravityDir === 3) this.onGround = true;
     }
+
+    // Smoothly rotate visual angle to match gravity direction
+    const targetAngle = this.gravityDir * (Math.PI * 0.5);
+    this.visualAngle += (targetAngle - this.visualAngle) * Math.min(1, dt * 8);
 
     // Smoothly recover squash & stretch
     this.squashX += (1 - this.squashX) * Math.min(1, dt * 14);
@@ -180,7 +214,8 @@ export class Player {
     ctx.ellipse(0, heightAboveGround + 2, 26 * shadowScale, 8 * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Flip horizontally based on facing direction and apply squash/stretch
+    // Flip horizontally based on facing direction and apply squash/stretch + gravity rotation
+    ctx.rotate(this.visualAngle);
     ctx.scale(this.facing * this.squashX, this.squashY);
 
     // Subtle body bob

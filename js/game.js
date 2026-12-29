@@ -18,6 +18,9 @@ export class Game {
     this.score = 0;
     this.level = 1;
     this.progress = 0; // 0..100 toward next level
+    this.actionCount = 0;
+    this.gravityDir = 0; // 0=Down, 1=Left, 2=Up, 3=Right
+    this.rotationFlash = 0;
 
     this.keys = new Set();
     this.pointer = { x: this.width * 0.5, y: this.height * 0.5, down: false };
@@ -90,6 +93,10 @@ export class Game {
     this.player.y = this.player.groundY;
     this.player.vx = 0;
     this.player.vy = 0;
+    this.actionCount = 0;
+    this.gravityDir = 0;
+    this.rotationFlash = 0;
+    this.player.setGravityDir(0);
     this.entities = [...this.bellows, ...this.slagCrusts, this.player];
   }
 
@@ -167,6 +174,14 @@ export class Game {
     bellows.compress();
     this.background.stokeFurnace(bellows.id - 1, 1);
     this.score += 1;
+
+    // Rotate gravity 90° clockwise after every fifth bellows action
+    this.actionCount += 1;
+    if (this.actionCount % 5 === 0) {
+      this.gravityDir = (this.gravityDir + 1) % 4;
+      this.rotationFlash = 0.7;
+      this.player.setGravityDir(this.gravityDir);
+    }
 
     // Track activated bellows on Level 1 in any order
     if (this.level === 1) {
@@ -322,6 +337,11 @@ export class Game {
       return;
     }
 
+    // Update gravity rotation flash timer
+    if (this.rotationFlash > 0) {
+      this.rotationFlash = Math.max(0, this.rotationFlash - dt);
+    }
+
     // Update game entities, player, physics, and collisions
     for (const entity of this.entities) {
       entity.update?.(dt, this);
@@ -385,6 +405,26 @@ export class Game {
     // 2. Game entities layer
     for (const entity of this.entities) {
       entity.render?.(ctx, this);
+    }
+
+    // 3. Visual effect during gravity rotation
+    if (this.rotationFlash > 0) {
+      const alpha = this.rotationFlash / 0.7;
+      const labels = ["GRAVITY ↓", "GRAVITY ←", "GRAVITY ↑", "GRAVITY →"];
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 168, 56, ${alpha * 0.22})`;
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      ctx.strokeStyle = `rgba(255, 210, 110, ${alpha * 0.8})`;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, this.width - 8, this.height - 8);
+
+      ctx.fillStyle = `rgba(255, 240, 195, ${alpha})`;
+      ctx.font = "bold 36px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`↻ ${labels[this.gravityDir]}`, this.width * 0.5, this.height * 0.42);
+      ctx.restore();
     }
   }
 
