@@ -9,8 +9,22 @@ export class Player {
 
     this.width = 48;
     this.height = 82;
-    this.speedX = 280;
-    this.speedY = 170;
+
+    // Horizontal movement tuning (responsive acceleration & friction)
+    this.maxSpeedX = 340;
+    this.accelGround = 2600;
+    this.accelAir = 1800;
+    this.frictionGround = 2400;
+    this.frictionAir = 600;
+
+    // Jumping & gravity tuning
+    this.groundY = y;
+    this.gravity = 1950;
+    this.jumpSpeed = 690;
+    this.coyoteTime = 0;
+    this.jumpBufferTime = 0;
+    this.jumpHeldPrev = false;
+    this.onGround = true;
 
     this.vx = 0;
     this.vy = 0;
@@ -19,6 +33,8 @@ export class Player {
     this.animTime = 0;
     this.isMoving = false;
     this.pumpTimer = 0;
+    this.squashX = 1;
+    this.squashY = 1;
   }
 
   triggerPump() {
@@ -28,37 +44,92 @@ export class Player {
   update(dt, game) {
     const keys = game.keys;
     let moveX = 0;
-    let moveY = 0;
 
     if (keys.has("ArrowLeft") || keys.has("KeyA")) moveX -= 1;
     if (keys.has("ArrowRight") || keys.has("KeyD")) moveX += 1;
-    if (keys.has("ArrowUp") || keys.has("KeyW")) moveY -= 1;
-    if (keys.has("ArrowDown") || keys.has("KeyS")) moveY += 1;
 
-    // Normalize diagonal movement
-    if (moveX !== 0 && moveY !== 0) {
-      const inv = 1 / Math.SQRT2;
-      moveX *= inv;
-      moveY *= inv;
+    // Smooth horizontal acceleration / deceleration
+    const accel = this.onGround ? this.accelGround : this.accelAir;
+    const friction = this.onGround ? this.frictionGround : this.frictionAir;
+
+    if (moveX !== 0) {
+      this.vx += moveX * accel * dt;
+      if (Math.abs(this.vx) > this.maxSpeedX) {
+        this.vx = Math.sign(this.vx) * this.maxSpeedX;
+      }
+      this.facing = moveX > 0 ? 1 : -1;
+    } else if (Math.abs(this.vx) > 0) {
+      const decel = friction * dt;
+      if (Math.abs(this.vx) <= decel) {
+        this.vx = 0;
+      } else {
+        this.vx -= Math.sign(this.vx) * decel;
+      }
     }
 
-    this.vx = moveX * this.speedX;
-    this.vy = moveY * this.speedY;
+    // Jump input with buffering and coyote time
+    const jumpHeld = keys.has("ArrowUp") || keys.has("KeyW");
+    const jumpJustPressed = jumpHeld && !this.jumpHeldPrev;
+    this.jumpHeldPrev = jumpHeld;
 
+    if (this.onGround) {
+      this.coyoteTime = 0.1;
+    } else {
+      this.coyoteTime = Math.max(0, this.coyoteTime - dt);
+    }
+
+    if (jumpJustPressed) {
+      this.jumpBufferTime = 0.1;
+    } else {
+      this.jumpBufferTime = Math.max(0, this.jumpBufferTime - dt);
+    }
+
+    if (this.jumpBufferTime > 0 && this.coyoteTime > 0) {
+      this.vy = -this.jumpSpeed;
+      this.onGround = false;
+      this.coyoteTime = 0;
+      this.jumpBufferTime = 0;
+      this.squashX = 0.84;
+      this.squashY = 1.18;
+    }
+
+    // Variable jump height when releasing jump early
+    if (!jumpHeld && this.vy < -220) {
+      this.vy += this.gravity * 1.4 * dt;
+    }
+
+    // Apply gravity & integrate position
+    this.vy += this.gravity * dt;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    // Keep player strictly inside the game screen / floor bounds
-    const halfW = this.width * 0.5;
-    this.x = Math.max(this.bounds.minX + halfW, Math.min(this.bounds.maxX - halfW, this.x));
-    this.y = Math.max(this.bounds.minY, Math.min(this.bounds.maxY, this.y));
-
-    if (moveX !== 0) {
-      this.facing = moveX > 0 ? 1 : -1;
+    // Ground collision
+    if (this.y >= this.groundY) {
+      if (!this.onGround && this.vy > 180) {
+        this.squashX = 1.16;
+        this.squashY = 0.84;
+      }
+      this.y = this.groundY;
+      this.vy = 0;
+      this.onGround = true;
     }
 
-    this.isMoving = moveX !== 0 || moveY !== 0;
-    this.animTime += dt * (this.isMoving ? 10 : 3.2);
+    // Keep player strictly inside horizontal screen bounds
+    const halfW = this.width * 0.5;
+    if (this.x < this.bounds.minX + halfW) {
+      this.x = this.bounds.minX + halfW;
+      this.vx = 0;
+    } else if (this.x > this.bounds.maxX - halfW) {
+      this.x = this.bounds.maxX - halfW;
+      this.vx = 0;
+    }
+
+    // Smoothly recover squash & stretch
+    this.squashX += (1 - this.squashX) * Math.min(1, dt * 14);
+    this.squashY += (1 - this.squashY) * Math.min(1, dt * 14);
+
+    this.isMoving = Math.abs(this.vx) > 12;
+    this.animTime += dt * (this.isMoving ? 11 : 3.2);
 
     if (this.pumpTimer > 0) {
       this.pumpTimer = Math.max(0, this.pumpTimer - dt);
@@ -75,14 +146,16 @@ export class Player {
     ctx.save();
     ctx.translate(this.x, this.y);
 
-    // Ground contact shadow
-    ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
+    // Ground contact shadow (shrinks slightly when jumping)
+    const heightAboveGround = Math.max(0, this.groundY - this.y);
+    const shadowScale = Math.max(0.45, 1 - heightAboveGround / 260);
+    ctx.fillStyle = `rgba(0, 0, 0, ${0.48 * shadowScale})`;
     ctx.beginPath();
-    ctx.ellipse(0, 2, 26, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, heightAboveGround + 2, 26 * shadowScale, 8 * shadowScale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Flip horizontally based on facing direction
-    ctx.scale(this.facing, 1);
+    // Flip horizontally based on facing direction and apply squash/stretch
+    ctx.scale(this.facing * this.squashX, this.squashY);
 
     // Subtle body bob
     ctx.translate(0, -bodyBob);
