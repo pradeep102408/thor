@@ -1,0 +1,412 @@
+/**
+ * Procedural 2D Canvas renderer for the foundry smelting hall background.
+ */
+export class FoundryBackground {
+  constructor(width, height) {
+    this.width = width;
+    this.height = height;
+    this.time = 0;
+
+    // Pre-generate rising embers
+    this.embers = Array.from({ length: 48 }, () => this.createEmber(true));
+
+    // Pre-generate subtle drifting smoke wisps
+    this.smoke = Array.from({ length: 14 }, (_, i) => ({
+      x: (i / 14) * width + (Math.random() - 0.5) * 80,
+      y: Math.random() * (height * 0.72),
+      radius: 48 + Math.random() * 68,
+      speedX: 8 + Math.random() * 14,
+      speedY: 10 + Math.random() * 12,
+      alpha: 0.04 + Math.random() * 0.05,
+    }));
+
+    // Cached brick pattern offset rows
+    this.furnaces = [
+      { x: width * 0.22, width: 150, height: 220 },
+      { x: width * 0.5, width: 190, height: 255, main: true },
+      { x: width * 0.78, width: 150, height: 220 },
+    ];
+  }
+
+  createEmber(randomY = false) {
+    return {
+      x: Math.random() * this.width,
+      y: randomY ? Math.random() * this.height : this.height * 0.78 + Math.random() * 120,
+      vx: (Math.random() - 0.5) * 28,
+      vy: -(28 + Math.random() * 64),
+      size: 1.2 + Math.random() * 2.6,
+      alpha: 0.4 + Math.random() * 0.6,
+      flickerSpeed: 3 + Math.random() * 6,
+      phase: Math.random() * Math.PI * 2,
+    };
+  }
+
+  update(dt) {
+    this.time += dt;
+
+    for (const ember of this.embers) {
+      ember.x += ember.vx * dt + Math.sin(this.time * 2 + ember.phase) * 10 * dt;
+      ember.y += ember.vy * dt;
+      if (ember.y < -12 || ember.x < -12 || ember.x > this.width + 12) {
+        Object.assign(ember, this.createEmber(false));
+      }
+    }
+
+    for (const wisp of this.smoke) {
+      wisp.x += wisp.speedX * dt;
+      wisp.y -= wisp.speedY * dt;
+      if (wisp.y + wisp.radius < 0) {
+        wisp.y = this.height * 0.76 + wisp.radius;
+        wisp.x = Math.random() * this.width;
+      }
+      if (wisp.x - wisp.radius > this.width) {
+        wisp.x = -wisp.radius;
+      }
+    }
+  }
+
+  render(ctx) {
+    const w = this.width;
+    const h = this.height;
+    const floorY = h * 0.76;
+
+    this.drawBackWall(ctx, w, h, floorY);
+    this.drawSidePillars(ctx, w, h, floorY);
+    this.drawFurnaces(ctx, floorY);
+    this.drawMoltenStream(ctx, w * 0.5, floorY);
+    this.drawCatwalkAndGirders(ctx, w, h);
+    this.drawCrane(ctx, w, h);
+    this.drawFloor(ctx, w, h, floorY);
+    this.drawSmoke(ctx);
+    this.drawEmbers(ctx);
+    this.drawVignette(ctx, w, h);
+  }
+
+  drawBackWall(ctx, w, h, floorY) {
+    const wallGrad = ctx.createLinearGradient(0, 0, 0, floorY);
+    wallGrad.addColorStop(0, "#14100f");
+    wallGrad.addColorStop(0.45, "#231915");
+    wallGrad.addColorStop(1, "#332016");
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(0, 0, w, floorY);
+
+    // Subtle industrial brickwork
+    ctx.strokeStyle = "rgba(10, 6, 4, 0.45)";
+    ctx.lineWidth = 1;
+    const brickH = 22;
+    const brickW = 54;
+    for (let y = 0, row = 0; y < floorY; y += brickH, row++) {
+      const offset = (row % 2) * (brickW * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+
+      for (let x = -offset; x < w; x += brickW) {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, Math.min(y + brickH, floorY));
+        ctx.stroke();
+      }
+    }
+
+    // Warm ambient furnace glow washed onto the back wall
+    const pulse = 0.92 + Math.sin(this.time * 3.1) * 0.08;
+    const glow = ctx.createRadialGradient(w * 0.5, floorY - 120, 30, w * 0.5, floorY - 120, 440);
+    glow.addColorStop(0, `rgba(255, 116, 30, ${0.34 * pulse})`);
+    glow.addColorStop(0.5, `rgba(210, 72, 18, ${0.14 * pulse})`);
+    glow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, floorY);
+
+    // Vertical exhaust pipes along the back wall
+    const pipePositions = [w * 0.11, w * 0.35, w * 0.65, w * 0.89];
+    for (const px of pipePositions) {
+      const pipeGrad = ctx.createLinearGradient(px - 14, 0, px + 14, 0);
+      pipeGrad.addColorStop(0, "#120d0c");
+      pipeGrad.addColorStop(0.45, "#3b2c25");
+      pipeGrad.addColorStop(1, "#16100d");
+      ctx.fillStyle = pipeGrad;
+      ctx.fillRect(px - 14, 0, 28, floorY);
+
+      ctx.fillStyle = "#261c17";
+      for (let py = 80; py < floorY; py += 120) {
+        ctx.fillRect(px - 18, py, 36, 10);
+      }
+    }
+  }
+
+  drawSidePillars(ctx, w, h, floorY) {
+    const pillars = [
+      { x: 0, width: 68 },
+      { x: w - 68, width: 68 },
+    ];
+    for (const p of pillars) {
+      const grad = ctx.createLinearGradient(p.x, 0, p.x + p.width, 0);
+      grad.addColorStop(0, "#151110");
+      grad.addColorStop(0.5, "#2d231e");
+      grad.addColorStop(1, "#120d0b");
+      ctx.fillStyle = grad;
+      ctx.fillRect(p.x, 0, p.width, floorY);
+
+      // Diagonal truss bracing
+      ctx.strokeStyle = "rgba(8, 6, 5, 0.7)";
+      ctx.lineWidth = 4;
+      for (let y = 0; y < floorY; y += 90) {
+        ctx.beginPath();
+        ctx.moveTo(p.x + 8, y);
+        ctx.lineTo(p.x + p.width - 8, y + 90);
+        ctx.moveTo(p.x + p.width - 8, y);
+        ctx.lineTo(p.x + 8, y + 90);
+        ctx.stroke();
+      }
+    }
+  }
+
+  drawFurnaces(ctx, floorY) {
+    for (let i = 0; i < this.furnaces.length; i++) {
+      const f = this.furnaces[i];
+      const left = f.x - f.width * 0.5;
+      const top = floorY - f.height;
+      const flicker = 0.88 + Math.sin(this.time * (4.2 + i * 0.9) + i * 1.7) * 0.12;
+
+      // Hood / chimney
+      ctx.fillStyle = "#1f1713";
+      ctx.fillRect(f.x - f.width * 0.34, 0, f.width * 0.68, top + 20);
+
+      // Heavy iron arch housing
+      ctx.fillStyle = "#2b1f19";
+      ctx.beginPath();
+      ctx.moveTo(left, floorY);
+      ctx.lineTo(left, top + f.width * 0.45);
+      ctx.arc(f.x, top + f.width * 0.45, f.width * 0.5, Math.PI, 0, false);
+      ctx.lineTo(left + f.width, floorY);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "#4d382b";
+      ctx.lineWidth = 6;
+      ctx.stroke();
+
+      // Inner molten opening
+      const innerW = f.width * 0.68;
+      const innerH = f.height * 0.68;
+      const innerTop = floorY - innerH;
+      const moltenGrad = ctx.createRadialGradient(
+        f.x,
+        floorY - innerH * 0.35,
+        8,
+        f.x,
+        floorY - innerH * 0.35,
+        innerW * 0.95
+      );
+      moltenGrad.addColorStop(0, `rgba(255, 244, 184, ${flicker})`);
+      moltenGrad.addColorStop(0.35, `rgba(255, 160, 42, ${0.95 * flicker})`);
+      moltenGrad.addColorStop(0.7, `rgba(204, 58, 12, ${0.92 * flicker})`);
+      moltenGrad.addColorStop(1, "#3b1008");
+
+      ctx.fillStyle = moltenGrad;
+      ctx.beginPath();
+      ctx.moveTo(f.x - innerW * 0.5, floorY);
+      ctx.lineTo(f.x - innerW * 0.5, innerTop + innerW * 0.42);
+      ctx.arc(f.x, innerTop + innerW * 0.42, innerW * 0.5, Math.PI, 0, false);
+      ctx.lineTo(f.x + innerW * 0.5, floorY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Iron grate bars across side furnaces
+      if (!f.main) {
+        ctx.fillStyle = "#1d1410";
+        for (let b = -2; b <= 2; b++) {
+          ctx.fillRect(f.x + b * 18 - 3, innerTop + 18, 6, innerH - 18);
+        }
+      }
+
+      // Soft outer halo
+      const halo = ctx.createRadialGradient(f.x, floorY - innerH * 0.4, 20, f.x, floorY - innerH * 0.4, f.width * 1.15);
+      halo.addColorStop(0, `rgba(255, 122, 32, ${0.24 * flicker})`);
+      halo.addColorStop(1, "rgba(255, 80, 10, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(f.x, floorY - innerH * 0.4, f.width * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  drawMoltenStream(ctx, cx, floorY) {
+    const pulse = 0.9 + Math.sin(this.time * 9.5) * 0.1;
+    const streamW = 14 + Math.sin(this.time * 6) * 2;
+    const topY = floorY - 125;
+
+    // Pouring spout lip
+    ctx.fillStyle = "#261b16";
+    ctx.fillRect(cx - 28, topY - 12, 56, 16);
+
+    // Molten pour stream
+    const streamGrad = ctx.createLinearGradient(cx - streamW, 0, cx + streamW, 0);
+    streamGrad.addColorStop(0, "rgba(255, 92, 18, 0.85)");
+    streamGrad.addColorStop(0.5, `rgba(255, 245, 195, ${pulse})`);
+    streamGrad.addColorStop(1, "rgba(255, 92, 18, 0.85)");
+    ctx.fillStyle = streamGrad;
+    ctx.fillRect(cx - streamW * 0.5, topY, streamW, floorY - topY + 28);
+
+    // Small splash cauldron / trough on floor
+    ctx.fillStyle = "#1c1512";
+    ctx.beginPath();
+    ctx.moveTo(cx - 56, floorY + 28);
+    ctx.lineTo(cx - 72, floorY - 6);
+    ctx.lineTo(cx + 72, floorY - 6);
+    ctx.lineTo(cx + 56, floorY + 28);
+    ctx.closePath();
+    ctx.fill();
+
+    const poolGlow = ctx.createRadialGradient(cx, floorY - 2, 4, cx, floorY - 2, 72);
+    poolGlow.addColorStop(0, `rgba(255, 232, 160, ${0.9 * pulse})`);
+    poolGlow.addColorStop(0.5, `rgba(255, 118, 28, ${0.55 * pulse})`);
+    poolGlow.addColorStop(1, "rgba(255, 60, 0, 0)");
+    ctx.fillStyle = poolGlow;
+    ctx.fillRect(cx - 76, floorY - 24, 152, 36);
+  }
+
+  drawCatwalkAndGirders(ctx, w, h) {
+    // Upper ceiling truss beam
+    ctx.fillStyle = "#14100f";
+    ctx.fillRect(0, 0, w, 54);
+    ctx.fillStyle = "#261c17";
+    ctx.fillRect(0, 54, w, 12);
+
+    // Mid-level catwalk
+    const catY = h * 0.28;
+    ctx.fillStyle = "#1e1714";
+    ctx.fillRect(0, catY, w, 14);
+    ctx.strokeStyle = "#3a2b23";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, catY - 26);
+    ctx.lineTo(w, catY - 26);
+    ctx.moveTo(0, catY - 13);
+    ctx.lineTo(w, catY - 13);
+    for (let x = 0; x < w; x += 48) {
+      ctx.moveTo(x, catY);
+      ctx.lineTo(x, catY - 26);
+    }
+    ctx.stroke();
+
+    // Hanging industrial lamps
+    const lampXs = [w * 0.22, w * 0.5, w * 0.78];
+    for (const lx of lampXs) {
+      ctx.strokeStyle = "#14100e";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(lx, 66);
+      ctx.lineTo(lx, 112);
+      ctx.stroke();
+
+      ctx.fillStyle = "#2a201b";
+      ctx.beginPath();
+      ctx.moveTo(lx - 18, 126);
+      ctx.lineTo(lx - 8, 112);
+      ctx.lineTo(lx + 8, 112);
+      ctx.lineTo(lx + 18, 126);
+      ctx.closePath();
+      ctx.fill();
+
+      const lampGlow = ctx.createRadialGradient(lx, 128, 2, lx, 128, 90);
+      lampGlow.addColorStop(0, "rgba(255, 200, 120, 0.55)");
+      lampGlow.addColorStop(1, "rgba(255, 140, 40, 0)");
+      ctx.fillStyle = lampGlow;
+      ctx.beginPath();
+      ctx.arc(lx, 128, 90, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  drawCrane(ctx, w) {
+    const sway = Math.sin(this.time * 0.7) * 6;
+    const craneX = w * 0.66 + sway;
+
+    ctx.strokeStyle = "#3a2d26";
+    ctx.lineWidth = 4;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(craneX, 66);
+    ctx.lineTo(craneX, 185);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Hook block
+    ctx.fillStyle = "#5a4229";
+    ctx.fillRect(craneX - 10, 185, 20, 14);
+    ctx.strokeStyle = "#231a15";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(craneX, 208, 10, Math.PI * 0.1, Math.PI * 1.15, false);
+    ctx.stroke();
+  }
+
+  drawFloor(ctx, w, h, floorY) {
+    const floorGrad = ctx.createLinearGradient(0, floorY, 0, h);
+    floorGrad.addColorStop(0, "#2f221b");
+    floorGrad.addColorStop(0.25, "#211915");
+    floorGrad.addColorStop(1, "#0f0b09");
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, floorY, w, h - floorY);
+
+    // Perspective steel floor seams
+    ctx.strokeStyle = "rgba(8, 5, 4, 0.6)";
+    ctx.lineWidth = 2;
+    const vpX = w * 0.5;
+    for (let i = -8; i <= 8; i++) {
+      ctx.beginPath();
+      ctx.moveTo(vpX + i * 85, floorY);
+      ctx.lineTo(vpX + i * 190, h);
+      ctx.stroke();
+    }
+    for (const fy of [floorY + 28, floorY + 68, floorY + 120]) {
+      ctx.beginPath();
+      ctx.moveTo(0, fy);
+      ctx.lineTo(w, fy);
+      ctx.stroke();
+    }
+
+    // Warm furnace reflections on the floor
+    const pulse = 0.88 + Math.sin(this.time * 3.4) * 0.12;
+    for (const f of this.furnaces) {
+      const refGrad = ctx.createRadialGradient(f.x, floorY + 10, 10, f.x, floorY + 42, f.width * 1.1);
+      refGrad.addColorStop(0, `rgba(255, 130, 36, ${0.3 * pulse})`);
+      refGrad.addColorStop(1, "rgba(255, 90, 16, 0)");
+      ctx.fillStyle = refGrad;
+      ctx.fillRect(f.x - f.width * 1.2, floorY, f.width * 2.4, h - floorY);
+    }
+  }
+
+  drawSmoke(ctx) {
+    for (const wisp of this.smoke) {
+      const g = ctx.createRadialGradient(wisp.x, wisp.y, 4, wisp.x, wisp.y, wisp.radius);
+      g.addColorStop(0, `rgba(92, 68, 54, ${wisp.alpha})`);
+      g.addColorStop(1, "rgba(30, 20, 16, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(wisp.x, wisp.y, wisp.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  drawEmbers(ctx) {
+    for (const ember of this.embers) {
+      const twinkle = 0.55 + Math.sin(this.time * ember.flickerSpeed + ember.phase) * 0.45;
+      ctx.fillStyle = `rgba(255, 178, 72, ${ember.alpha * twinkle})`;
+      ctx.beginPath();
+      ctx.arc(ember.x, ember.y, ember.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  drawVignette(ctx, w, h) {
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.25, w * 0.5, h * 0.5, w * 0.72);
+    vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+    vig.addColorStop(1, "rgba(0, 0, 0, 0.52)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+  }
+}

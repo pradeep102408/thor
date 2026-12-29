@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foundry Forge — 2D HTML5 Canvas Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <div id="canvas-container">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <div id="hud" class="hud hidden">
+        <div class="hud-item">
+          <span class="hud-label">SCORE</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">STATE</span>
+          <span id="hud-state" class="hud-value">ACTIVE</span>
+        </div>
+      </div>
+
+      <div id="title-overlay" class="overlay">
+        <div class="overlay-card">
+          <p class="eyebrow">SMELTING HALL SECTOR 04</p>
+          <h1>FOUNDRY FORGE</h1>
+          <p class="subtitle">2D HTML5 Canvas &bull; Ready for Entities &amp; Gameplay</p>
+          <button id="start-btn" type="button">ENTER HALL</button>
+          <p class="hint">Press <kbd>SPACE</kbd> or <kbd>ENTER</kbd> to start &bull; <kbd>P</kbd> to pause</p>
+        </div>
+      </div>
+
+      <div id="pause-overlay" class="overlay hidden">
+        <div class="overlay-card compact">
+          <h2>PAUSED</h2>
+          <button id="resume-btn" type="button">RESUME</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

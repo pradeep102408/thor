@@ -1,0 +1,165 @@
+import { FoundryBackground } from "./background.js";
+
+export const LOGICAL_WIDTH = 1280;
+export const LOGICAL_HEIGHT = 720;
+
+export class Game {
+  constructor(canvas, ui = {}) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.ui = ui;
+
+    this.width = LOGICAL_WIDTH;
+    this.height = LOGICAL_HEIGHT;
+    this.state = "title"; // "title" | "playing" | "paused"
+    this.score = 0;
+
+    this.keys = new Set();
+    this.pointer = { x: this.width * 0.5, y: this.height * 0.5, down: false };
+
+    this.background = new FoundryBackground(this.width, this.height);
+    this.entities = [];
+
+    this.lastTimestamp = 0;
+    this.rafId = null;
+
+    this.handleKeyDown = this.handleKeyDown.bind(this);
+    this.handleKeyUp = this.handleKeyUp.bind(this);
+    this.loop = this.loop.bind(this);
+
+    this.bindEvents();
+    this.resize();
+    this.syncUI();
+  }
+
+  bindEvents() {
+    window.addEventListener("keydown", this.handleKeyDown);
+    window.addEventListener("keyup", this.handleKeyUp);
+    window.addEventListener("resize", () => this.resize());
+
+    this.canvas.addEventListener("pointermove", (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      this.pointer.x = ((e.clientX - rect.left) / rect.width) * this.width;
+      this.pointer.y = ((e.clientY - rect.top) / rect.height) * this.height;
+    });
+
+    this.canvas.addEventListener("pointerdown", () => {
+      this.pointer.down = true;
+    });
+
+    window.addEventListener("pointerup", () => {
+      this.pointer.down = false;
+    });
+
+    this.ui.startBtn?.addEventListener("click", () => this.start());
+    this.ui.resumeBtn?.addEventListener("click", () => this.resume());
+  }
+
+  handleKeyDown(e) {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
+      e.preventDefault();
+    }
+
+    this.keys.add(e.code);
+
+    if (this.state === "title" && (e.code === "Enter" || e.code === "Space")) {
+      this.start();
+    } else if (e.code === "KeyP" || e.code === "Escape") {
+      if (this.state === "playing") {
+        this.pause();
+      } else if (this.state === "paused") {
+        this.resume();
+      }
+    }
+  }
+
+  handleKeyUp(e) {
+    this.keys.delete(e.code);
+  }
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(this.width * dpr);
+    this.canvas.height = Math.round(this.height * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  start() {
+    this.state = "playing";
+    this.score = 0;
+    this.syncUI();
+  }
+
+  pause() {
+    if (this.state !== "playing") return;
+    this.state = "paused";
+    this.syncUI();
+  }
+
+  resume() {
+    if (this.state !== "paused") return;
+    this.state = "playing";
+    this.lastTimestamp = performance.now();
+    this.syncUI();
+  }
+
+  syncUI() {
+    this.ui.titleOverlay?.classList.toggle("hidden", this.state !== "title");
+    this.ui.pauseOverlay?.classList.toggle("hidden", this.state !== "paused");
+    this.ui.hud?.classList.toggle("hidden", this.state === "title");
+
+    if (this.ui.scoreEl) {
+      this.ui.scoreEl.textContent = String(this.score);
+    }
+    if (this.ui.stateEl) {
+      this.ui.stateEl.textContent = this.state.toUpperCase();
+    }
+  }
+
+  run() {
+    this.lastTimestamp = performance.now();
+    this.rafId = requestAnimationFrame(this.loop);
+  }
+
+  loop(timestamp) {
+    const rawDt = (timestamp - this.lastTimestamp) / 1000;
+    this.lastTimestamp = timestamp;
+    const dt = Math.min(Math.max(rawDt, 0), 0.05);
+
+    this.update(dt);
+    this.render();
+
+    this.rafId = requestAnimationFrame(this.loop);
+  }
+
+  update(dt) {
+    if (this.state === "paused") {
+      return;
+    }
+
+    // Keep the foundry background alive on both title and playing screens
+    this.background.update(dt);
+
+    if (this.state !== "playing") {
+      return;
+    }
+
+    // Placeholder: update game entities, player, physics, and collisions here
+    for (const entity of this.entities) {
+      entity.update?.(dt, this);
+    }
+  }
+
+  render() {
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, this.width, this.height);
+
+    // 1. Foundry smelting hall background
+    this.background.render(ctx);
+
+    // 2. Game entities layer
+    for (const entity of this.entities) {
+      entity.render?.(ctx, this);
+    }
+  }
+}
