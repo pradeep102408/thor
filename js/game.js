@@ -1,4 +1,5 @@
 import { FoundryBackground } from "./background.js";
+import { Bellows } from "./bellows.js";
 import { Player } from "./player.js";
 
 export const LOGICAL_WIDTH = 1280;
@@ -19,13 +20,19 @@ export class Game {
     this.pointer = { x: this.width * 0.5, y: this.height * 0.5, down: false };
 
     this.background = new FoundryBackground(this.width, this.height);
+    const floorY = this.height * 0.76;
+    this.bellows = [
+      new Bellows(1, this.width * 0.22 - 115, floorY + 26, 1),
+      new Bellows(2, this.width * 0.5 - 135, floorY + 26, 1),
+      new Bellows(3, this.width * 0.78 + 115, floorY + 26, -1),
+    ];
     this.player = new Player(this.width * 0.5, this.height * 0.88, {
       minX: 72,
       maxX: this.width - 72,
       minY: this.height * 0.78,
       maxY: this.height - 20,
     });
-    this.entities = [this.player];
+    this.entities = [...this.bellows, this.player];
 
     this.lastTimestamp = 0;
     this.rafId = null;
@@ -76,6 +83,7 @@ export class Game {
       this.start();
     } else if (this.state === "playing" && e.code === "Space") {
       this.player.triggerPump();
+      this.pumpNearestBellows();
     } else if (e.code === "Escape" && this.state === "howto") {
       this.closeHowTo();
     } else if (e.code === "KeyP" || e.code === "Escape") {
@@ -96,6 +104,23 @@ export class Game {
     this.canvas.width = Math.round(this.width * dpr);
     this.canvas.height = Math.round(this.height * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  pumpNearestBellows() {
+    let closest = null;
+    let minDist = 110;
+    for (const b of this.bellows) {
+      const dist = Math.hypot(this.player.x - b.x, this.player.y - b.y);
+      if (dist < minDist) {
+        minDist = dist;
+        closest = b;
+      }
+    }
+    if (closest) {
+      closest.compress();
+      this.score += 1;
+      this.syncUI();
+    }
   }
 
   openHowTo() {
