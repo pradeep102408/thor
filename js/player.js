@@ -99,13 +99,34 @@ export class Player {
     }
 
     // Apply gravity & integrate position
+    const prevY = this.y;
     this.vy += this.gravity * dt;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    // Ground collision
+    // Platform top-surface collision (one-way landing from above)
+    this.onGround = false;
+    const halfW = this.width * 0.5;
+    if (game.platforms && this.vy >= 0) {
+      for (const plat of game.platforms) {
+        const withinX = this.x + halfW * 0.7 > plat.x && this.x - halfW * 0.7 < plat.x + plat.width;
+        const crossedTop = prevY <= plat.y + 8 && this.y >= plat.y;
+        if (withinX && crossedTop) {
+          if (this.vy > 180) {
+            this.squashX = 1.16;
+            this.squashY = 0.84;
+          }
+          this.y = plat.y;
+          this.vy = 0;
+          this.onGround = true;
+          break;
+        }
+      }
+    }
+
+    // Floor collision
     if (this.y >= this.groundY) {
-      if (!this.onGround && this.vy > 180) {
+      if (this.vy > 180) {
         this.squashX = 1.16;
         this.squashY = 0.84;
       }
@@ -114,8 +135,13 @@ export class Player {
       this.onGround = true;
     }
 
-    // Keep player strictly inside horizontal screen bounds
-    const halfW = this.width * 0.5;
+    // Ceiling wall collision
+    if (this.y - this.height < 64) {
+      this.y = 64 + this.height;
+      if (this.vy < 0) this.vy = 0;
+    }
+
+    // Keep player strictly inside horizontal wall bounds
     if (this.x < this.bounds.minX + halfW) {
       this.x = this.bounds.minX + halfW;
       this.vx = 0;

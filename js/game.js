@@ -31,6 +31,10 @@ export class Game {
       new SlagCrust(this.width * 0.34, this.height * 0.88 + 4, 88),
       new SlagCrust(this.width * 0.66, this.height * 0.88 + 4, 96),
     ];
+    this.platforms = [
+      { x: this.width * 0.34 - 72, y: this.height * 0.72, width: 144, height: 16 },
+      { x: this.width * 0.66 - 72, y: this.height * 0.72, width: 144, height: 16 },
+    ];
     this.player = new Player(this.width * 0.5, this.height * 0.88, {
       minX: 72,
       maxX: this.width - 72,
@@ -251,9 +255,41 @@ export class Game {
     // 1. Foundry smelting hall background
     this.background.render(ctx);
 
+    // 1.5 Raised iron platforms
+    this.drawPlatforms(ctx);
+
     // 2. Game entities layer
     for (const entity of this.entities) {
       entity.render?.(ctx, this);
+    }
+  }
+
+  drawPlatforms(ctx) {
+    for (const plat of this.platforms) {
+      ctx.save();
+      // Support brackets
+      ctx.fillStyle = "#1c1512";
+      ctx.fillRect(plat.x + 12, plat.y + plat.height, 8, 22);
+      ctx.fillRect(plat.x + plat.width - 20, plat.y + plat.height, 8, 22);
+
+      // Steel deck
+      const grad = ctx.createLinearGradient(0, plat.y, 0, plat.y + plat.height);
+      grad.addColorStop(0, "#5e4638");
+      grad.addColorStop(0.5, "#33251e");
+      grad.addColorStop(1, "#18110e");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(plat.x, plat.y, plat.width, plat.height, 4);
+      ctx.fill();
+
+      // Top highlight lip
+      ctx.strokeStyle = "#b88a5e";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(plat.x + 3, plat.y + 1);
+      ctx.lineTo(plat.x + plat.width - 3, plat.y + 1);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 }
