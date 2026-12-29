@@ -69,8 +69,9 @@ export class Game {
         { x: this.width * 0.5 - 76, y: this.height * 0.72, width: 152, height: 16 },
       ];
     } else {
-      // Level 2+: 4 connected furnace nodes, 4 bellows, 3 slag crust obstacles, 3 platforms
+      // Level 2+: 4 connected furnace nodes, 4 bellows, 3 active slag crust obstacles, 3 platforms
       this.tutorialStep = 2;
+      this.activatedBellows = new Set();
       this.bellows = [
         new Bellows(1, this.width * 0.17 - 95, floorY + 26, 1),
         new Bellows(2, this.width * 0.39 - 98, floorY + 26, 1),
@@ -195,9 +196,9 @@ export class Game {
       this.player.setGravityDir(this.gravityDir);
     }
 
-    // Track activated bellows on Level 1 in any order
+    // Track activated bellows across all levels
+    this.activatedBellows.add(bellows.id);
     if (this.level === 1) {
-      this.activatedBellows.add(bellows.id);
       if (this.activatedBellows.has(1) && this.activatedBellows.has(2)) {
         this.tutorialStep = 2;
       } else if (this.activatedBellows.has(1)) {
@@ -359,8 +360,9 @@ export class Game {
       entity.update?.(dt, this);
     }
 
-    // Objective bonus: require tutorial bellows on Level 1, then hold all furnaces balanced
-    const bellowsReady = this.level !== 1 || this.tutorialStep >= 2;
+    // Objective bonus: require all bellows nodes to be activated, then hold all furnaces balanced
+    const requiredBellows = this.bellows.length;
+    const bellowsReady = this.activatedBellows.size >= requiredBellows;
     if (bellowsReady && this.background.areAllFurnacesOptimal()) {
       this.score += dt * 5;
       this.progress = Math.min(100, this.progress + dt * 12);
@@ -384,6 +386,8 @@ export class Game {
         } else {
           this.ui.objectiveEl.textContent = "Tutorial 3/3: Keep F1 & F2 between 700°C–1050°C";
         }
+      } else if (!bellowsReady) {
+        this.ui.objectiveEl.textContent = `Activate B1–B4 (${this.activatedBellows.size}/${requiredBellows}) & balance F1–F4`;
       } else {
         this.ui.objectiveEl.textContent = "Keep F1–F4 between 700°C–1050°C";
       }
