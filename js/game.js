@@ -30,6 +30,7 @@ export class Game {
       maxY: this.height - 20,
     });
     this.tutorialStep = 0; // 0: pump B1, 1: pump B2, 2: balance both
+    this.activatedBellows = new Set();
     this.setupLevel(1);
 
     this.lastTimestamp = 0;
@@ -53,6 +54,7 @@ export class Game {
     if (level === 1) {
       // Guided tutorial level: 2 connected furnaces, 2 bellows, 1 manageable slag crust
       this.tutorialStep = 0;
+      this.activatedBellows = new Set();
       this.bellows = [
         new Bellows(1, this.width * 0.3 - 125, floorY + 26, 1),
         new Bellows(2, this.width * 0.7 + 125, floorY + 26, -1),
@@ -162,12 +164,15 @@ export class Game {
     this.background.stokeFurnace(bellows.id - 1, 1);
     this.score += 1;
 
-    // Advance guided tutorial steps on Level 1
+    // Track activated bellows on Level 1 in any order
     if (this.level === 1) {
-      if (this.tutorialStep === 0 && bellows.id === 1) {
-        this.tutorialStep = 1;
-      } else if (this.tutorialStep === 1 && bellows.id === 2) {
+      this.activatedBellows.add(bellows.id);
+      if (this.activatedBellows.has(1) && this.activatedBellows.has(2)) {
         this.tutorialStep = 2;
+      } else if (this.activatedBellows.has(1)) {
+        this.tutorialStep = 1;
+      } else {
+        this.tutorialStep = 0;
       }
     }
 
