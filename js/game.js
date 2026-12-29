@@ -78,9 +78,21 @@ export class Game {
         new Bellows(4, this.width * 0.83 + 95, floorY + 26, -1),
       ];
       this.slagCrusts = [
-        new SlagCrust(this.width * 0.28, this.height * 0.88 + 4, 82),
-        new SlagCrust(this.width * 0.5, this.height * 0.88 + 4, 90),
-        new SlagCrust(this.width * 0.72, this.height * 0.88 + 4, 82),
+        new SlagCrust(this.width * 0.28, this.height * 0.88 + 4, 82, {
+          patrolRange: 48,
+          patrolSpeed: 1.35,
+          phaseOffset: 0,
+        }),
+        new SlagCrust(this.width * 0.5, this.height * 0.88 + 4, 90, {
+          patrolRange: 58,
+          patrolSpeed: 1.15,
+          phaseOffset: 2.1,
+        }),
+        new SlagCrust(this.width * 0.72, this.height * 0.88 + 4, 82, {
+          patrolRange: 48,
+          patrolSpeed: 1.35,
+          phaseOffset: 4.2,
+        }),
       ];
       this.platforms = [
         { x: this.width * 0.28 - 64, y: this.height * 0.72, width: 128, height: 16 },

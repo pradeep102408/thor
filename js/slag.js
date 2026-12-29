@@ -2,7 +2,8 @@
  * Cooling slag crust floor hazard with glowing cracks and warning effects.
  */
 export class SlagCrust {
-  constructor(x, y, width = 94) {
+  constructor(x, y, width = 94, options = {}) {
+    this.baseX = x;
     this.x = x;
     this.y = y;
     this.width = width;
@@ -10,12 +11,22 @@ export class SlagCrust {
     this.time = Math.random() * Math.PI * 2;
     this.hitCooldown = 0;
     this.isTriggered = false;
+
+    // Optional active movement for higher levels (Level 2+)
+    this.patrolRange = options.patrolRange || 0;
+    this.patrolSpeed = options.patrolSpeed || 0;
+    this.phaseOffset = options.phaseOffset || 0;
   }
 
   update(dt, game) {
     this.time += dt;
     if (this.hitCooldown > 0) {
       this.hitCooldown = Math.max(0, this.hitCooldown - dt);
+    }
+
+    // Active shifting slag crust movement on Level 2+
+    if (this.patrolRange > 0 && this.patrolSpeed > 0) {
+      this.x = this.baseX + Math.sin(this.time * this.patrolSpeed + this.phaseOffset) * this.patrolRange;
     }
 
     this.isTriggered = false;
